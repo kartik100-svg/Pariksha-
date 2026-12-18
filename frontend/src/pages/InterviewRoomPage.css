@@ -1,0 +1,31 @@
+
+.interview-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 18px;
+    width: 100%;
+    align-items: start;
+  }
+
+  .interview-left,
+  .interview-right {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .webcam-box-area {
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .webcam-box-area > * {
+    width: 100%;
+    min-width: 0;
+  }
+
+  @media (max-width: 900px) {
+    .interview-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }

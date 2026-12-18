@@ -1,5 +1,5 @@
 import Interview from "../models/Interview.js";
-import User from "../models/User.js";
+import User from "../models/user.js";
 
 export const createInterview = async (req, res) => {
   try {

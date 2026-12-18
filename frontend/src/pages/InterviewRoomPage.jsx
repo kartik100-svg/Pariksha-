@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import "./InterviewRoomPage.css"
 import { useParams, useSearchParams } from "react-router-dom";
 import { io } from "socket.io-client";
 import Editor from "@monaco-editor/react";
@@ -32,7 +33,7 @@ function InterviewRoomPage() {
 }`);
 
   useEffect(() => {
-    const socket = io("http://localhost:5000");
+    const socket = io();
 
     socketRef.current = socket;
 
