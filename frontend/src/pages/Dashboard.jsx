@@ -1,16 +1,18 @@
+
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import "./Dashboard.css";
 import API from "../services/api";
 
 import {
-  FaUserGraduate,
   FaClipboardCheck,
   FaVideo,
   FaChartLine,
   FaBell,
   FaCode,
   FaLaptopCode,
-  FaCalendarAlt
+  FaCalendarAlt,
+  FaUserGraduate,
 } from "react-icons/fa";
 
 function Dashboard() {
@@ -32,113 +34,256 @@ function Dashboard() {
   }, [navigate]);
 
   if (!data) {
-    return <h2>Loading...</h2>;
+    return (
+      <div className="modern-dashboard-loading">
+        <div className="dashboard-loader"></div>
+        <p>Preparing your dashboard...</p>
+      </div>
+    );
   }
 
+  // Keep only future interviews and sort them by scheduled date/time.
+  const upcomingInterviews = (data.upcomingInterviews || [])
+    .map((interview) => ({
+      ...interview,
+      scheduledAt: new Date(
+        `${interview.date}T${interview.time}`
+      ),
+    }))
+    .filter(
+      (interview) =>
+        !Number.isNaN(interview.scheduledAt.getTime()) &&
+        interview.scheduledAt.getTime() > Date.now()
+    )
+    .sort(
+      (a, b) => a.scheduledAt.getTime() - b.scheduledAt.getTime()
+    );
+
+  const stats = [
+    {
+      title: "Assessments",
+      value: data.stats.assessments,
+      icon: <FaClipboardCheck />,
+      color: "purple",
+    },
+    {
+      title: "Interviews",
+      value: data.stats.interviews,
+      icon: <FaVideo />,
+      color: "blue",
+    },
+    {
+      title: "Performance",
+      value: data.stats.performance,
+      icon: <FaChartLine />,
+      color: "green",
+    },
+    {
+      title: "Completed",
+      value: data.stats.completed,
+      icon: <FaUserGraduate />,
+      color: "orange",
+    },
+  ];
+
   return (
-    <div className="dashboard-layout">
+    <div className="modern-dashboard">
 
+      {/* HEADER */}
+      <header className="modern-dashboard-header">
+        <div className="dashboard-welcome">
+          <span className="dashboard-eyebrow">
+            STUDENT OVERVIEW
+          </span>
 
-      <div className="dashboard-main">
-        <div className="dashboard-header">
-          <div>
-            <h2>Welcome Back, {data.user.name}</h2>
-            <p>Track your assessments and interviews</p>
-          </div>
+          <h2>Welcome back, {data.user.name} 👋</h2>
 
-          <div className="profile-box">
+          <p>
+            Here's what's happening with your learning journey.
+          </p>
+        </div>
+
+        <div className="dashboard-header-actions">
+          <button
+            type="button"
+            className="dashboard-notification"
+            aria-label="Notifications"
+          >
             <FaBell />
+          </button>
 
-            <div
-              className="profile-avatar"
-              onClick={() => navigate("/profile")}
-            >
-              {data.user.name.charAt(0).toUpperCase()}
+          <div
+            className="dashboard-profile"
+            onClick={() => navigate("/profile")}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                navigate("/profile");
+              }
+            }}
+          >
+            <div className="dashboard-profile-avatar">
+              {data.user.name?.charAt(0).toUpperCase()}
+            </div>
+
+            <div className="dashboard-profile-details">
+              <strong>{data.user.name}</strong>
+              <span>Student Account</span>
             </div>
           </div>
         </div>
+      </header>
 
-        <div className="stats-grid">
-          <div className="stat-card">
-            <FaClipboardCheck className="dashboard-icon" />
-            <h3>{data.stats.assessments}</h3>
-            <p>Assessments</p>
-          </div>
-
-          <div className="stat-card">
-            <FaVideo className="dashboard-icon" />
-            <h3>{data.stats.interviews}</h3>
-            <p>Interviews</p>
-          </div>
-
-          <div className="stat-card">
-            <FaChartLine className="dashboard-icon" />
-            <h3>{data.stats.performance}</h3>
-            <p>Performance</p>
-          </div>
-
-          <div className="stat-card">
-            <FaUserGraduate className="dashboard-icon" />
-            <h3>{data.stats.completed}</h3>
-            <p>Completed</p>
-          </div>
-        </div>
-
-        <div className="dashboard-sections">
-          <div className="recent-tests">
-            <div className="section-title">
-              <FaCode />
-              <h3>Recent Assessments</h3>
+      {/* STATISTICS */}
+      <section className="modern-stats-grid">
+        {stats.map((stat) => (
+          <div className="modern-stat-card" key={stat.title}>
+            <div className={`modern-stat-icon ${stat.color}`}>
+              {stat.icon}
             </div>
 
-            <table>
-              <thead>
-                <tr>
-                  <th>Test</th>
-                  <th>Score</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
+            <div className="modern-stat-info">
+              <p>{stat.title}</p>
+              <h3>{stat.value ?? 0}</h3>
+            </div>
+          </div>
+        ))}
+      </section>
 
-              <tbody>
-                {data.recentAssessments.map((test, index) => (
-                  <tr key={index}>
-                    <td>{test.title}</td>
-                    <td>{test.score}</td>
-                    <td
-                      className={
+      {/* MAIN CONTENT */}
+      <section className="dashboard-content-grid">
+
+        {/* RECENT ASSESSMENTS */}
+        <div className="dashboard-widget assessments-widget">
+          <div className="dashboard-widget-header">
+            <div className="dashboard-widget-title">
+              <div className="widget-heading-icon purple">
+                <FaCode />
+              </div>
+
+              <div>
+                <h3>Recent Assessments</h3>
+                <p>Track your latest assessment activity</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="assessment-list">
+            {data.recentAssessments?.length > 0 ? (
+              data.recentAssessments.map((test, index) => (
+                <div className="assessment-item" key={index}>
+                  <div className="assessment-item-icon">
+                    <FaLaptopCode />
+                  </div>
+
+                  <div className="assessment-item-details">
+                    <h4>{test.title}</h4>
+                    <span>Assessment #{index + 1}</span>
+                  </div>
+
+                  <div className="assessment-item-result">
+                    <strong>{test.score ?? "—"}</strong>
+
+                    <span
+                      className={`assessment-status ${
                         test.status === "Completed"
-                          ? "status-success"
-                          : "status-pending"
-                      }
+                          ? "completed"
+                          : "pending"
+                      }`}
                     >
                       {test.status}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="upcoming-interviews">
-            <div className="section-title">
-              <FaCalendarAlt />
-              <h3>Upcoming Interviews</h3>
-            </div>
-
-            {data.upcomingInterviews.map((interview, index) => (
-              <div className="interview-card" key={index}>
-                <div>
-                  <h4>{interview.title}</h4>
-                  <p>{interview.time}</p>
+                    </span>
+                  </div>
                 </div>
-
-                <FaLaptopCode />
+              ))
+            ) : (
+              <div className="dashboard-empty-state">
+                <FaClipboardCheck />
+                <h4>No assessments yet</h4>
+                <p>
+                  Your assessment activity will appear here.
+                </p>
               </div>
-            ))}
+            )}
           </div>
         </div>
-      </div>
+
+        {/* UPCOMING INTERVIEWS */}
+        <div className="dashboard-widget interviews-widget">
+          <div className="dashboard-widget-header">
+            <div className="dashboard-widget-title">
+              <div className="widget-heading-icon blue">
+                <FaCalendarAlt />
+              </div>
+
+              <div>
+                <h3>Upcoming Interviews</h3>
+                <p>Your future scheduled interview sessions</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="upcoming-interview-list">
+            {upcomingInterviews.length > 0 ? (
+              upcomingInterviews.map((interview, index) => (
+                <div
+                  className="upcoming-interview-item"
+                  key={interview._id || index}
+                >
+                  <div className="interview-date-icon">
+                    <FaVideo />
+                  </div>
+
+                  <div className="upcoming-interview-details">
+                    <h4>{interview.title}</h4>
+
+                    <p>
+                      <FaCalendarAlt />
+                      <span>
+                        {interview.scheduledAt.toLocaleDateString(
+                          "en-IN",
+                          {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                          }
+                        )}
+                      </span>
+                    </p>
+
+                    <p>
+                      <FaCalendarAlt />
+                      <span>
+                        {interview.scheduledAt.toLocaleTimeString(
+                          "en-IN",
+                          {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            hour12: true,
+                          }
+                        )}
+                      </span>
+                    </p>
+
+                    <span className="interview-upcoming-label">
+                      Upcoming session
+                    </span>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="dashboard-empty-state">
+                <FaCalendarAlt />
+                <h4>No upcoming interviews</h4>
+                <p>
+                  Your future scheduled interviews will appear here.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

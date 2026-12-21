@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const assessmentSchema = new mongoose.Schema(
@@ -5,10 +6,12 @@ const assessmentSchema = new mongoose.Schema(
     title: {
       type: String,
       required: true,
+      trim: true,
     },
 
     description: {
       type: String,
+      default: "",
     },
 
     type: {
@@ -30,6 +33,7 @@ const assessmentSchema = new mongoose.Schema(
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
+      required: true,
     },
   },
   {

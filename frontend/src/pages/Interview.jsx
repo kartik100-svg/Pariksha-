@@ -1,6 +1,8 @@
+
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API from "../services/api";
+import "./Interview.css";
 
 function Interview() {
   const [interviews, setInterviews] = useState([]);
@@ -20,7 +22,10 @@ function Interview() {
   }, []);
 
   const handleJoinInterview = (interview) => {
-    const interviewTime = new Date(`${interview.date}T${interview.time}`);
+    const interviewTime = new Date(
+      `${interview.date}T${interview.time}`
+    );
+
     const now = new Date();
 
     const startWindow = new Date(
@@ -45,42 +50,122 @@ function Interview() {
   };
 
   return (
-    <div className="interview-list-page">
-      <h2>Upcoming Interviews</h2>
+    <div className="student-interview-page">
+      <div className="student-interview-container">
 
-      {interviews.length === 0 ? (
-        <div className="no-interview-card">
-          <h3>No Interviews Scheduled</h3>
-          <p>You don't have any upcoming interviews right now.</p>
-        </div>
-      ) : (
-        interviews.map((interview) => (
-          <div key={interview._id} className="interview-card">
-            <h3>{interview.title}</h3>
+        {/* Page Header */}
+        <div className="student-interview-header">
+          <div>
+            <span className="student-interview-eyebrow">
+              YOUR SCHEDULE
+            </span>
 
-            <p>{interview.description}</p>
+            <h1>My Interviews</h1>
 
             <p>
-              <strong>Date:</strong> {interview.date}
+              View your scheduled interviews and join your sessions.
             </p>
-
-            <p>
-              <strong>Time:</strong> {interview.time}
-            </p>
-
-            <p>
-              <strong>Status:</strong> {interview.status}
-            </p>
-
-            <button
-              className="join-btn"
-              onClick={() => handleJoinInterview(interview)}
-            >
-              Join Interview
-            </button>
           </div>
-        ))
-      )}
+
+          <div className="student-interview-count">
+            <span className="interview-count-number">
+              {interviews.length}
+            </span>
+            <span className="interview-count-label">
+              Scheduled
+            </span>
+          </div>
+        </div>
+
+        {/* Interview List */}
+        <div className="student-interview-section">
+
+          <div className="student-interview-section-heading">
+            <div>
+              <h2>Upcoming Interviews</h2>
+              <p>Stay prepared for your next opportunity.</p>
+            </div>
+          </div>
+
+          {interviews.length === 0 ? (
+            <div className="student-interview-empty">
+              <div className="empty-interview-icon">
+                <span>📅</span>
+              </div>
+
+              <h3>No Interviews Scheduled</h3>
+
+              <p>
+                You don't have any interviews scheduled right now.
+                When an interviewer schedules a session, it will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="student-interview-list">
+              {interviews.map((interview) => (
+                <div
+                  key={interview._id}
+                  className="student-interview-card"
+                >
+                  <div className="student-interview-main">
+
+                    <div className="student-interview-title-row">
+                      <div className="student-interview-icon">
+                        <span>✦</span>
+                      </div>
+
+                      <div className="student-interview-title">
+                        <h3>{interview.title}</h3>
+
+                        <span className="student-interview-type">
+                          Technical Interview
+                        </span>
+                      </div>
+                    </div>
+
+                    <p className="student-interview-description">
+                      {interview.description || "No description provided."}
+                    </p>
+
+                    <div className="student-interview-status">
+                      <span className="status-dot"></span>
+                      {interview.status || "Scheduled"}
+                    </div>
+                  </div>
+
+                  <div className="student-interview-details">
+                    <div className="interview-detail-item">
+                      <span className="interview-detail-icon">▦</span>
+                      <div>
+                        <small>INTERVIEW DATE</small>
+                        <strong>{interview.date}</strong>
+                      </div>
+                    </div>
+
+                    <div className="interview-detail-item">
+                      <span className="interview-detail-icon">◷</span>
+                      <div>
+                        <small>START TIME</small>
+                        <strong>{interview.time}</strong>
+                      </div>
+                    </div>
+
+                    <button
+                      className="student-join-btn"
+                      onClick={() => handleJoinInterview(interview)}
+                    >
+                      Join Interview
+                      <span>→</span>
+                    </button>
+                  </div>
+
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+      </div>
     </div>
   );
 }

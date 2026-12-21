@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import "./InterviewRoomPage.css"
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import "./InterviewRoomPage.css";
 import { useParams, useSearchParams } from "react-router-dom";
 import { io } from "socket.io-client";
 import Editor from "@monaco-editor/react";
@@ -27,6 +27,44 @@ function InterviewRoomPage() {
   const [output, setOutput] = useState("Run your code to see output");
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState([]);
+
+  // UI only: which tab is open in the workspace panel
+  const [activeTab, setActiveTab] = useState("code");
+  const [expanded, setExpanded] = useState(false);
+  const [panelsHidden, setPanelsHidden] = useState(false);
+  // UI only: make the room fill the screen (and scroll it into view once)
+  const shellRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const el = shellRef.current;
+    if (!el) return undefined;
+
+    const fit = () => {
+      if (window.innerWidth <= 1024) {
+        el.style.removeProperty("height");
+        return;
+      }
+
+      el.style.setProperty(
+        "height",
+        `${Math.max(560, window.innerHeight - 32)}px`,
+        "important"
+      );
+    };
+
+    fit();
+
+    if (window.innerWidth > 1024) {
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({ top: Math.max(0, top - 16) });
+    }
+
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+
+  // UI only: keeps the chat scrolled to the newest message
+  const chatListRef = useRef(null);
 
   const [code, setCode] = useState(`function reverseString(str) {
   return str.split("").reverse().join("");
@@ -84,6 +122,11 @@ function InterviewRoomPage() {
     };
   }, []);
 
+  useEffect(() => {
+    const list = chatListRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [messages, activeTab]);
+
   const handleEditorMount = (editor) => {
     editor.onDidPaste(() => setPasteCount((prev) => prev + 1));
 
@@ -137,123 +180,211 @@ function InterviewRoomPage() {
     }
   };
 
+  const stats = [
+    { label: "Paste events", value: pasteCount },
+    { label: "Copy events", value: copyCount },
+    { label: "Tab switches", value: tabSwitchCount },
+    { label: "Focus loss", value: focusLossCount },
+  ];
+
   return (
     <div className="interview-page">
-      <div className="interview-layout">
-        <div className="interview-left">
-          <div className="interviewer-screen">
-            {role === "interviewer" ? "Student Video" : "Interviewer Video"}
-          </div>
-
-          <div className="webcam-box-area">
-            {socketReady ? (
-              <VideoCall roomId={id} role={role} socketRef={socketRef} />
-            ) : (
-              <p>Connecting video...</p>
-            )}
-          </div>
+      <div
+        ref={shellRef}
+        className={`interview-shell ${panelsHidden ? "panels-hidden" : ""}`}
+      >
+        {/* Full-bleed video call (remote video is the background) */}
+        <div className="webcam-box-area">
+          {socketReady ? (
+            <VideoCall roomId={id} role={role} socketRef={socketRef} />
+          ) : (
+            <p className="video-connecting">Connecting video...</p>
+          )}
         </div>
 
-        <div className="interview-right">
-          <div className="presence-box">
-            <span>{studentConnected ? "🟢" : "🔴"} Student</span>
-            <span>{interviewerConnected ? "🟢" : "🔴"} Interviewer</span>
-          </div>
+        {/* Presence */}
+        <div className="presence-box">
+          <span className={studentConnected ? "online" : "offline"}>
+            <i className="presence-dot" /> Student
+          </span>
+          <span className={interviewerConnected ? "online" : "offline"}>
+            <i className="presence-dot" /> Interviewer
+          </span>
+          <button onClick={() => setPanelsHidden((v) => !v)}>
+            {panelsHidden ? "Show panels" : "Hide panels"}
+          </button>
+        </div>
 
-          <div className="problem-section">
-            <h3>Coding Problem</h3>
+        {/* Left: proctoring */}
+        <aside className="interview-left">
+          <section className="proctor-report glass">
+            <h4>Integrity monitor</h4>
+            <p className="panel-sub">Live activity in this session</p>
+
+            <div className="proctor-grid">
+              {stats.map((s) => (
+                <div
+                  key={s.label}
+                  className={`proctor-stat ${s.value > 0 ? "warn" : ""}`}
+                >
+                  <strong>{s.value}</strong>
+                  <span>{s.label}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        </aside>
+
+        {/* Right: problem + workspace */}
+        <aside className={`interview-right ${expanded ? "expanded" : ""}`}>
+          <section className="problem-section glass">
+            <h3>Coding problem</h3>
             <p>Write a function to reverse a string.</p>
 
-            <h4>Example</h4>
             <div className="example-box">
-              <p>Input: hello</p>
-              <p>Output: olleh</p>
+              <p>
+                <span>Input</span> hello
+              </p>
+              <p>
+                <span>Output</span> olleh
+              </p>
+            </div>
+          </section>
+
+          <section className="workspace glass">
+            <div className="workspace-tabs" role="tablist">
+              <button
+                role="tab"
+                aria-selected={activeTab === "code"}
+                className={activeTab === "code" ? "active" : ""}
+                onClick={() => setActiveTab("code")}
+              >
+                Code {role === "interviewer" ? "(Live view)" : ""}
+              </button>
+
+              <button
+                role="tab"
+                aria-selected={activeTab === "chat"}
+                className={activeTab === "chat" ? "active" : ""}
+                onClick={() => setActiveTab("chat")}
+              >
+                Discussion{messages.length > 0 ? ` (${messages.length})` : ""}
+              </button>
+
+              <button
+                className="expand-btn"
+                onClick={() => setExpanded((v) => !v)}
+                title={expanded ? "Shrink editor" : "Expand editor"}
+                aria-label={expanded ? "Shrink editor" : "Expand editor"}
+              >
+                {expanded ? "⤡" : "⤢"}
+              </button>
             </div>
 
-            <div className="interview-chat-inline">
-              <h4>Discussion</h4>
+            {/* Code tab */}
+            <div className={`tab-pane ${activeTab === "code" ? "" : "hidden"}`}>
+              <div className="editor-box">
+                <div className="editor-header">
+                  <span>
+                    {role === "interviewer" ? "Read only" : "Your solution"}
+                  </span>
 
-              <div className="chat-messages">
+                  <select
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value)}
+                    disabled={role === "interviewer"}
+                  >
+                    <option value="javascript">JavaScript</option>
+                    <option value="cpp">C++</option>
+                    <option value="java">Java</option>
+                    <option value="python">Python</option>
+                  </select>
+                </div>
+
+                <div className="editor-body">
+                  <Editor
+                    height="100%"
+                    language={language}
+                    theme="vs-dark"
+                    value={code}
+                    onChange={handleCodeChange}
+                    onMount={handleEditorMount}
+                    options={{
+                      fontSize: 14,
+                      minimap: { enabled: false },
+                      scrollBeyondLastLine: false,
+                      automaticLayout: true,
+                      wordWrap: "on",
+                      readOnly: role === "interviewer",
+                    }}
+                  />
+                </div>
+              </div>
+
+              {role === "student" && (
+                <div className="run-row">
+                  <button className="run-code-btn" onClick={runCode}>
+                    Run code
+                  </button>
+
+                  <div className="output-console">
+                    <pre>{output}</pre>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Discussion tab */}
+            <div className={`tab-pane ${activeTab === "chat" ? "" : "hidden"}`}>
+              <div className="chat-messages" ref={chatListRef}>
                 {messages.length === 0 ? (
                   <p className="chat-empty">No messages yet.</p>
                 ) : (
                   messages.map((msg, index) => (
-                    <div key={index} className="chat-message">
-                      <strong>{msg.sender}:</strong> {msg.message}
+                    <div
+                      key={index}
+                      className={`chat-message ${
+                        msg.sender === role ? "mine" : ""
+                      }`}
+                    >
+                      <strong>{msg.sender}</strong>
+                      <span>{msg.message}</span>
                     </div>
                   ))
                 )}
               </div>
-
-              <div className="chat-input">
-                <input
-                  type="text"
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") sendMessage();
-                  }}
-                  placeholder="Ask or reply here..."
-                />
-
-                <button onClick={sendMessage}>Send</button>
-              </div>
             </div>
 
-            <div className="proctor-report">
-              <p>Paste Events: {pasteCount}</p>
-              <p>Copy Events: {copyCount}</p>
-              <p>Tab Switches: {tabSwitchCount}</p>
-              <p>Focus Loss: {focusLossCount}</p>
-            </div>
-          </div>
-
-          <div className="editor-box">
-            <div className="editor-header">
-              <span>Code {role === "interviewer" ? "(Live View)" : ""}</span>
-
-              <select
-                value={language}
-                onChange={(e) => setLanguage(e.target.value)}
-                disabled={role === "interviewer"}
+            {/* Latest message preview while on the Code tab */}
+            {activeTab === "code" && messages.length > 0 && (
+              <button
+                className="chat-preview"
+                onClick={() => setActiveTab("chat")}
+                title="Open discussion"
               >
-                <option value="javascript">JavaScript</option>
-                <option value="cpp">C++</option>
-                <option value="java">Java</option>
-                <option value="python">Python</option>
-              </select>
-            </div>
-
-            <Editor
-              height="215px"
-              language={language}
-              theme="vs-dark"
-              value={code}
-              onChange={handleCodeChange}
-              onMount={handleEditorMount}
-              options={{
-                fontSize: 15,
-                minimap: { enabled: false },
-                scrollBeyondLastLine: false,
-                automaticLayout: true,
-                wordWrap: "on",
-                readOnly: role === "interviewer",
-              }}
-            />
-          </div>
-
-          {role === "student" && (
-            <>
-              <button className="run-code-btn" onClick={runCode}>
-                Run Code
+                <strong>{messages[messages.length - 1].sender}</strong>
+                <span>{messages[messages.length - 1].message}</span>
               </button>
+            )}
 
-              <div className="output-console">
-                <pre>{output}</pre>
-              </div>
-            </>
-          )}
-        </div>
+            {/* Message box: always visible */}
+            <div className="chat-input">
+              <input
+                type="text"
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") sendMessage();
+                }}
+                placeholder={`Message the ${
+                  role === "student" ? "interviewer" : "student"
+                }...`}
+              />
+
+              <button onClick={sendMessage}>Send</button>
+            </div>
+          </section>
+        </aside>
       </div>
     </div>
   );

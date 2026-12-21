@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import "./VideoCall.css";
 
@@ -9,6 +8,8 @@ function VideoCall({ roomId, role, socketRef }) {
   const peerRef = useRef(null);
   const localStreamRef = useRef(null);
   const pendingCandidatesRef = useRef([]);
+  const pendingOfferRef = useRef(null);
+  const offerProcessingRef = useRef(false);
 
   const [cameraOn, setCameraOn] = useState(true);
   const [micOn, setMicOn] = useState(true);
@@ -16,6 +17,10 @@ function VideoCall({ roomId, role, socketRef }) {
   const [inCall, setInCall] = useState(false);
   const [mediaReady, setMediaReady] = useState(false);
 
+  // UI only: which video is shown large (false = remote large, true = local large)
+  const [swapped, setSwapped] = useState(false);
+
+  // Clean up WebRTC peer connection
   const cleanupPeer = useCallback(() => {
     if (peerRef.current) {
       peerRef.current.ontrack = null;
@@ -26,6 +31,8 @@ function VideoCall({ roomId, role, socketRef }) {
     }
 
     pendingCandidatesRef.current = [];
+    pendingOfferRef.current = null;
+    offerProcessingRef.current = false;
 
     if (remoteVideoRef.current) {
       remoteVideoRef.current.srcObject = null;
@@ -34,6 +41,7 @@ function VideoCall({ roomId, role, socketRef }) {
     setInCall(false);
   }, []);
 
+  // End call
   const endCall = useCallback(
     (notify = true) => {
       if (notify) {
@@ -60,6 +68,7 @@ function VideoCall({ roomId, role, socketRef }) {
     [cleanupPeer, roomId, socketRef]
   );
 
+  // Create WebRTC peer
   const createPeer = useCallback(() => {
     if (peerRef.current) {
       return peerRef.current;
@@ -73,14 +82,35 @@ function VideoCall({ roomId, role, socketRef }) {
 
     const peer = new RTCPeerConnection({
       iceServers: [
-        { urls: "stun:stun.l.google.com:19302" },
+        {
+          urls: "stun:stun.cloudflare.com:3478",
+        },
+        {
+          urls: "stun:stun.l.google.com:19302",
+        },
       ],
     });
 
+    peer.oniceconnectionstatechange = () => {
+      console.log("ICE connection state:", peer.iceConnectionState);
+    };
+
+    peer.onicegatheringstatechange = () => {
+      console.log("ICE gathering state:", peer.iceGatheringState);
+    };
+
+    peer.onicecandidateerror = (event) => {
+      console.error("ICE candidate error:", {
+        url: event.url,
+        errorCode: event.errorCode,
+        errorText: event.errorText,
+      });
+    };
     stream.getTracks().forEach((track) => {
       peer.addTrack(track, stream);
     });
 
+    // Receive remote media
     peer.ontrack = (event) => {
       const remoteStream =
         event.streams?.[0] || new MediaStream([event.track]);
@@ -89,7 +119,9 @@ function VideoCall({ roomId, role, socketRef }) {
         remoteVideoRef.current.srcObject = remoteStream;
 
         remoteVideoRef.current.play().catch((error) => {
-          console.error("Remote video playback error:", error);
+          if (error.name !== "AbortError") {
+            console.error("Remote video playback error:", error);
+          }
         });
       }
 
@@ -97,6 +129,7 @@ function VideoCall({ roomId, role, socketRef }) {
       setInCall(true);
     };
 
+    // Send ICE candidates
     peer.onicecandidate = (event) => {
       if (event.candidate) {
         socketRef.current?.emit("webrtc-ice-candidate", {
@@ -106,6 +139,7 @@ function VideoCall({ roomId, role, socketRef }) {
       }
     };
 
+    // Monitor connection
     peer.onconnectionstatechange = () => {
       console.log("WebRTC connection:", peer.connectionState);
 
@@ -139,9 +173,11 @@ function VideoCall({ roomId, role, socketRef }) {
     };
 
     peerRef.current = peer;
+
     return peer;
   }, [roomId, socketRef]);
 
+  // Student creates and sends offer
   const sendOffer = useCallback(async () => {
     if (role !== "student") return;
 
@@ -151,11 +187,14 @@ function VideoCall({ roomId, role, socketRef }) {
     }
 
     if (peerRef.current) {
-      if (peerRef.current.signalingState !== "stable") return;
+      if (peerRef.current.signalingState !== "stable") {
+        return;
+      }
     }
 
     try {
       const peer = createPeer();
+
       const offer = await peer.createOffer();
 
       await peer.setLocalDescription(offer);
@@ -172,18 +211,43 @@ function VideoCall({ roomId, role, socketRef }) {
     }
   }, [createPeer, role, roomId, socketRef]);
 
+  // Interviewer handles incoming offer
   const handleOffer = useCallback(
     async ({ offer }) => {
       if (role !== "interviewer") return;
 
+      // Queue offer if camera is not ready
+      if (!localStreamRef.current) {
+        console.log("Camera not ready. Queuing incoming offer.");
+
+        pendingOfferRef.current = offer;
+        setCallStatus("Preparing camera...");
+
+        return;
+      }
+
+      // Prevent duplicate offer processing
+      if (offerProcessingRef.current) {
+        console.log("Offer is already being processed.");
+        return;
+      }
+
+      offerProcessingRef.current = true;
+
       try {
         const peer = createPeer();
+
+        if (peer.signalingState !== "stable") {
+          console.log("Ignoring offer: peer is not in stable state.");
+          return;
+        }
 
         await peer.setRemoteDescription(
           new RTCSessionDescription(offer)
         );
 
         const answer = await peer.createAnswer();
+
         await peer.setLocalDescription(answer);
 
         socketRef.current?.emit("webrtc-answer", {
@@ -191,6 +255,7 @@ function VideoCall({ roomId, role, socketRef }) {
           answer: peer.localDescription,
         });
 
+        // Process ICE candidates received before remote description
         for (const candidate of pendingCandidatesRef.current) {
           await peer.addIceCandidate(
             new RTCIceCandidate(candidate)
@@ -198,21 +263,26 @@ function VideoCall({ roomId, role, socketRef }) {
         }
 
         pendingCandidatesRef.current = [];
+
         setCallStatus("Connecting...");
       } catch (error) {
         console.error("Offer handling error:", error);
         setCallStatus("Could not answer call");
+      } finally {
+        offerProcessingRef.current = false;
       }
     },
     [createPeer, role, roomId, socketRef]
   );
 
+  // Student handles answer
   const handleAnswer = useCallback(
     async ({ answer }) => {
       if (role !== "student") return;
 
       try {
         const peer = peerRef.current;
+
         if (!peer) return;
 
         await peer.setRemoteDescription(
@@ -233,6 +303,7 @@ function VideoCall({ roomId, role, socketRef }) {
     [role]
   );
 
+  // Handle incoming ICE candidates
   const handleCandidate = useCallback(async ({ candidate }) => {
     try {
       const peer = peerRef.current;
@@ -250,24 +321,30 @@ function VideoCall({ roomId, role, socketRef }) {
     }
   }, []);
 
+  // Camera toggle
   const toggleCamera = () => {
     const track = localStreamRef.current?.getVideoTracks()[0];
+
     if (!track) return;
 
     track.enabled = !track.enabled;
     setCameraOn(track.enabled);
   };
 
+  // Microphone toggle
   const toggleMic = () => {
     const track = localStreamRef.current?.getAudioTracks()[0];
+
     if (!track) return;
 
     track.enabled = !track.enabled;
     setMicOn(track.enabled);
   };
 
+  // Initialize camera and Socket.IO listeners
   useEffect(() => {
     const socket = socketRef.current;
+
     if (!socket) return;
 
     let mounted = true;
@@ -294,7 +371,9 @@ function VideoCall({ roomId, role, socketRef }) {
           localVideoRef.current.srcObject = stream;
 
           await localVideoRef.current.play().catch((error) => {
-            console.error("Local video playback error:", error);
+            if (error.name !== "AbortError") {
+              console.error("Local video playback error:", error);
+            }
           });
         }
 
@@ -307,15 +386,29 @@ function VideoCall({ roomId, role, socketRef }) {
 
         console.log(`${role} camera ready`);
 
+        // Notify backend that camera and microphone are ready
         socket.emit("video-ready", {
           roomId,
           role,
         });
+
+        // Process queued offer after camera initialization
+        if (role === "interviewer" && pendingOfferRef.current) {
+          const queuedOffer = pendingOfferRef.current;
+
+          pendingOfferRef.current = null;
+
+          console.log("Processing queued WebRTC offer.");
+
+          await handleOffer({ offer: queuedOffer });
+        }
       } catch (error) {
         console.error("Camera access error:", error);
 
         if (mounted) {
-          setCallStatus("Camera or microphone permission denied");
+          setCallStatus(
+            "Camera or microphone permission denied"
+          );
         }
       }
     };
@@ -383,6 +476,7 @@ function VideoCall({ roomId, role, socketRef }) {
       <div className="pariksha-call-header">
         <div className="call-brand">
           <div className="call-brand-icon">P</div>
+
           <div>
             <h2>Pariksha</h2>
             <span>Live Interview Room</span>
@@ -395,11 +489,17 @@ function VideoCall({ roomId, role, socketRef }) {
         </div>
       </div>
 
-      {/* Video area */}
-      <div className="call-stage">
+      {/* Video area (click the small tile to swap it with the large one) */}
+      <div className={`call-stage ${swapped ? "swapped" : ""}`}>
 
         {/* Remote participant */}
-        <div className="remote-video-container">
+        <div
+          className="remote-video-container"
+          onClick={() => {
+            if (swapped) setSwapped(false);
+          }}
+          title={swapped ? "Click to swap videos" : undefined}
+        >
           <video
             ref={remoteVideoRef}
             autoPlay
@@ -412,6 +512,7 @@ function VideoCall({ roomId, role, socketRef }) {
               <div className="participant-avatar">
                 {remoteName.charAt(0)}
               </div>
+
               <h3>{remoteName}</h3>
               <p>{callStatus}</p>
             </div>
@@ -427,8 +528,22 @@ function VideoCall({ roomId, role, socketRef }) {
           </div>
         </div>
 
-        {/* Local participant floating video */}
-        <div className="local-video-container">
+        {/* Local participant */}
+        <div
+          className="local-video-container"
+          role="button"
+          tabIndex={0}
+          title={swapped ? undefined : "Click to swap videos"}
+          onClick={() => {
+            if (!swapped) setSwapped(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setSwapped((s) => !s);
+            }
+          }}
+        >
           <video
             ref={localVideoRef}
             autoPlay
@@ -442,6 +557,7 @@ function VideoCall({ roomId, role, socketRef }) {
               <div className="small-avatar">
                 {participantName.charAt(0)}
               </div>
+
               <span>Camera off</span>
             </div>
           )}
@@ -455,7 +571,6 @@ function VideoCall({ roomId, role, socketRef }) {
 
       {/* Call controls */}
       <div className="call-controls-area">
-
         <div className="call-control-group">
 
           <button
@@ -467,6 +582,7 @@ function VideoCall({ roomId, role, socketRef }) {
             <span className="control-icon">
               {micOn ? "🎙" : "🔇"}
             </span>
+
             <span>{micOn ? "Mute" : "Unmute"}</span>
           </button>
 
@@ -479,6 +595,7 @@ function VideoCall({ roomId, role, socketRef }) {
             <span className="control-icon">
               {cameraOn ? "📹" : "🚫"}
             </span>
+
             <span>{cameraOn ? "Camera" : "Camera off"}</span>
           </button>
 
@@ -496,9 +613,11 @@ function VideoCall({ roomId, role, socketRef }) {
 
         <div className="call-footer">
           <span>🔒 Secure video interview</span>
-          <span>{roomId ? `Room: ${roomId.slice(-8)}` : ""}</span>
-        </div>
 
+          <span>
+            {roomId ? `Room: ${roomId.slice(-8)}` : ""}
+          </span>
+        </div>
       </div>
     </div>
   );
