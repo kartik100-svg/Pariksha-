@@ -1,0 +1,89 @@
+.admin-sidebar {
+    display: flex; gap: 18px; overflow: auto; margin-bottom: 18px; padding: 14px;
+    text-align: left; border: 1px solid var(--line); border-radius: 18px; background: var(--card);
+  }
+  .admin-sidebar nav { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+  .admin-sidebar span { padding: 0 12px 4px; font-size: 12px; color: var(--muted); }
+  .admin-sidebar a {
+    display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 11px;
+    font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; color: var(--muted);
+  }
+  .admin-sidebar a:hover, .admin-sidebar a.active { background: var(--soft); color: var(--ink); }
+  .admin-sidebar a.active { box-shadow: inset 3px 0 var(--a, #10b981); }
+  
+  @media (min-width: 900px) {
+    .container:has(.admin-sidebar) { padding-left: 272px; }
+    .admin-sidebar {
+      position: fixed; top: 16px; bottom: 16px; left: 16px; width: 232px;
+      flex-direction: column; margin: 0; z-index: 100;
+    }
+  }
+  /* four cards need more room beside the sidebar */
+  @media (max-width: 1350px) and (min-width: 900px) {
+    .container:has(.admin-sidebar) .admin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  
+  .admin-flow { margin-top: 22px; padding: 22px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+  .container .admin-flow h3 { margin: 0 0 14px; font-size: 17px; }
+  .admin-flow ol { list-style: none; margin: 0; padding: 0; }
+  .admin-flow li { border-top: 1px solid var(--line); }
+  .admin-flow a { display: flex; align-items: center; gap: 14px; padding: 14px 4px; color: var(--ink); text-decoration: none; }
+  .admin-flow a:hover strong { color: var(--a, #10b981); }
+  .admin-flow b { width: 30px; height: 30px; flex-shrink: 0; display: grid; place-items: center; border-radius: 10px; background: var(--soft); }
+  .admin-flow small { display: block; color: var(--muted); }
+  
+  /* admins use the sidebar instead of the top navbar */
+  .container:has(.admin-sidebar) .navbar { display: none; }
+  
+  .side-account { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .admin-sidebar .side-profile { color: var(--ink); }
+  .side-profile em {
+    width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px;
+    font-style: normal; font-weight: 800; color: #fff;
+    background: linear-gradient(135deg, var(--a, #10b981), var(--a2, #06b6d4));
+  }
+  .side-actions { display: flex; gap: 8px; }
+  .container .side-actions .icon-btn { width: 40px !important; height: 40px !important; border-radius: 12px; background: var(--soft); color: var(--ink); box-shadow: none; }
+  .container .side-actions .icon-btn svg { font-size: 16px; }
+  .container .side-actions .icon-btn:hover { background: var(--a, #10b981); color: #fff; }
+  
+  /* effects */
+  .admin-sidebar { animation: side-in .45s ease backwards; }
+  .admin-sidebar a { transition: transform .2s, background .2s, color .2s; }
+  .admin-sidebar a:hover { transform: translateX(5px); }
+  .admin-sidebar a svg { transition: transform .2s; }
+  .admin-sidebar a:hover svg { transform: scale(1.25); color: var(--a, #10b981); }
+  .admin-sidebar a.active { box-shadow: inset 3px 0 var(--a, #10b981), 0 6px 20px color-mix(in srgb, var(--a, #10b981) 20%, transparent); }
+  @keyframes side-in { from { opacity: 0; transform: translateX(-24px); } }
+  @media (prefers-reduced-motion: reduce) { .admin-sidebar, .admin-sidebar * { animation: none !important; transition: none !important; } }
+  
+  /* profile and logout at the top right */
+  .admin-sidebar { animation: none; }
+  .admin-sidebar nav { animation: side-in .45s ease backwards; }
+  
+  @media (min-width: 900px) {
+    .side-account {
+      position: fixed; top: 24px; right: 32px; z-index: 200;
+      flex-direction: row; align-items: center; gap: 12px; padding: 8px 10px;
+      border: 1px solid var(--line); border-radius: 18px; background: var(--bg);
+      box-shadow: 0 10px 30px rgba(0,0,0,.2);
+    }
+  }
+  /* small screens: keep it at the right end of the strip */
+  @media (max-width: 899px) {
+    .side-account { order: 1; margin-left: auto; padding-bottom: 0; border-bottom: 0; }
+  }
+  
+  /* student dashboard beside the sidebar */
+  .container:has(.admin-sidebar) .modern-dashboard { padding: 8px 0; }
+  /* profile is already in the top right bar */
+  .container:has(.admin-sidebar) .dashboard-header-actions,
+  .container .dashboard-eyebrow { display: none; }
+  .container .modern-dashboard .modern-dashboard-header { margin-bottom: 20px; }
+  .container .modern-stat-card { padding: 18px; }
+  .container .dashboard-empty-state { padding: 28px 12px; }
+  .container .dashboard-content-grid { gap: 18px; }
+  @media (min-width: 1200px) {
+    .container .dashboard-content-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .container .upcoming-interview-list { grid-template-columns: 1fr; }
+  }

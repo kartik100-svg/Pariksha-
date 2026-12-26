@@ -1,4 +1,9 @@
+import "./theme.css";
+import "./modern.css";
+import "./test-screen.css";
+import ThemePicker from "./components/ThemePicker";
 import "./App.css";
+import AdminSidebar from "./components/AdminSidebar";
 
 import { useState } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
@@ -30,7 +35,9 @@ function App() {
   return (
     <BrowserRouter>
       <div className={darkMode ? "container dark" : "container light"}>
-        <h1>PARIKSHA</h1>
+      <ThemePicker />
+      <AdminSidebar />
+      <h1>PARIKSHA</h1>
         <h3>"Let's Crack It"</h3>
 
         <Navbar darkMode={darkMode} setDarkMode={setDarkMode} />

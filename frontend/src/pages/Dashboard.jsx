@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Dashboard.css";
 import API from "../services/api";
+import StudentExtras from "../components/StudentExtras";
 
 import {
   FaClipboardCheck,
@@ -150,7 +151,7 @@ function Dashboard() {
           </div>
         ))}
       </section>
-
+      <StudentExtras interview={upcomingInterviews[0]} />
       {/* MAIN CONTENT */}
       <section className="dashboard-content-grid">
 

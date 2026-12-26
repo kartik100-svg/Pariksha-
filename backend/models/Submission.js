@@ -7,13 +7,11 @@ const submissionSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
-
     assessmentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Assessment",
       required: true,
     },
-
     answers: [
       {
         questionId: {
@@ -23,16 +21,13 @@ const submissionSchema = new mongoose.Schema(
         selectedAnswer: String,
       },
     ],
-
-    score: {
-      type: Number,
-      default: 0,
-    },
+    score: { type: Number, default: 0 },
   },
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
+
+// one submission per student per test
+submissionSchema.index({ studentId: 1, assessmentId: 1 }, { unique: true });
 
 const Submission = mongoose.model("Submission", submissionSchema);
 

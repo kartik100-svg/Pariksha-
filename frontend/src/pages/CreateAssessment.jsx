@@ -1,81 +1,230 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import API from "../services/api";
+import "./Forms.css";
+
+const emptyForm = {
+  title: "",
+  description: "",
+  type: "mcq",
+  duration: "",
+  totalMarks: "",
+  questionLimit: "",
+  startsAt: "",
+  expiresAt: "",
+  emails: "",
+};
 
 function CreateAssessment() {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [type, setType] = useState("mcq");
-  const [duration, setDuration] = useState("");
-  const [totalMarks, setTotalMarks] = useState("");
+  const [form, setForm] = useState(emptyForm);
+  const [saving, setSaving] = useState(false);
+
+  const navigate = useNavigate();
+
+  const change = (field) => (e) => {
+    setForm((prev) => ({
+      ...prev,
+      [field]: e.target.value,
+    }));
+  };
 
   const handleCreate = async (e) => {
     e.preventDefault();
 
+    if (saving) return;
+
+    const startDate = new Date(form.startsAt);
+    const lastDate = new Date(form.expiresAt);
+
+    if (lastDate <= new Date()) {
+      alert("Last date and time must be in the future");
+      return;
+    }
+
+    if (lastDate <= startDate) {
+      alert("End time must be after the start time");
+      return;
+    }
+
+    const questionLimit = Number(form.questionLimit);
+
+    if (
+      !Number.isInteger(questionLimit) ||
+      questionLimit < 1 ||
+      questionLimit > 500
+    ) {
+      alert("Enter a question limit between 1 and 500");
+      return;
+    }
+
+    const { emails, ...details } = form;
+
+    const allowedEmails = [
+      ...new Set(
+        emails
+          .toLowerCase()
+          .split(/[\s,;]+/)
+          .filter(Boolean)
+      ),
+    ];
+
+    const wrong = allowedEmails.find(
+      (x) => !/^[^@]+@[^@]+\.[^@]+$/.test(x)
+    );
+
+    if (wrong) {
+      alert(`This is not a valid email: ${wrong}`);
+      return;
+    }
+
+    if (
+      !allowedEmails.length &&
+      !window.confirm(
+        "No emails added. Let every student take this test?"
+      )
+    ) {
+      return;
+    }
+
+    setSaving(true);
+
     try {
       const res = await API.post("/assessments", {
-        title,
-        description,
-        type,
-        duration,
-        totalMarks,
+        ...details,
+        allowedEmails,
+        title: form.title.trim(),
+        duration: Number(form.duration),
+        totalMarks: Number(form.totalMarks),
+        questionLimit,
+        startsAt: startDate.toISOString(),
+        expiresAt: lastDate.toISOString(),
       });
 
-      console.log(res.data);
       alert("Assessment Created Successfully");
+
+      navigate(
+        `/add-question?assessment=${res.data.assessment._id}`
+      );
     } catch (error) {
       console.log(error.response?.data || error.message);
-      alert("Assessment Creation Failed");
+
+      alert(
+        error.response?.data?.message ||
+          "Assessment Creation Failed"
+      );
+    } finally {
+      setSaving(false);
     }
   };
 
   return (
-    <div>
+    <div className="pk-page">
       <h2>Create Assessment</h2>
 
-      <form onSubmit={handleCreate}>
-        <input
-          type="text"
-          placeholder="Assessment Title"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
+      <form className="pk-form" onSubmit={handleCreate}>
+        <label className="full">
+          Assessment title
+          <input
+            type="text"
+            required
+            value={form.title}
+            onChange={change("title")}
+          />
+        </label>
 
-        <br /><br />
+        <label className="full">
+          Description
+          <textarea
+            value={form.description}
+            onChange={change("description")}
+          />
+        </label>
 
-        <textarea
-          placeholder="Description"
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-        />
+        <label className="full">
+          Type
+          <select
+            value={form.type}
+            onChange={change("type")}
+          >
+            <option value="mcq">MCQ</option>
+            <option value="coding">Coding</option>
+          </select>
+        </label>
 
-        <br /><br />
+        <label>
+          Duration (minutes)
+          <input
+            type="number"
+            required
+            min="1"
+            value={form.duration}
+            onChange={change("duration")}
+          />
+        </label>
 
-        <select value={type} onChange={(e) => setType(e.target.value)}>
-          <option value="mcq">MCQ</option>
-          <option value="coding">Coding</option>
-        </select>
+        <label>
+          Total marks
+          <input
+            type="number"
+            required
+            min="1"
+            value={form.totalMarks}
+            onChange={change("totalMarks")}
+          />
+        </label>
 
-        <br /><br />
+        <label className="full">
+          Number of questions
+          <input
+            type="number"
+            required
+            min="1"
+            max="500"
+            placeholder="e.g. 10"
+            value={form.questionLimit}
+            onChange={change("questionLimit")}
+          />
+          <small>
+            You can add up to this number of questions to the assessment.
+          </small>
+        </label>
 
-        <input
-          type="number"
-          placeholder="Duration in minutes"
-          value={duration}
-          onChange={(e) => setDuration(e.target.value)}
-        />
+        <label className="full">
+          Start date and time
+          <input
+            type="datetime-local"
+            required
+            value={form.startsAt}
+            onChange={change("startsAt")}
+          />
+        </label>
 
-        <br /><br />
+        <label className="full">
+          Last date and time
+          <input
+            type="datetime-local"
+            required
+            value={form.expiresAt}
+            onChange={change("expiresAt")}
+          />
+        </label>
 
-        <input
-          type="number"
-          placeholder="Total Marks"
-          value={totalMarks}
-          onChange={(e) => setTotalMarks(e.target.value)}
-        />
+        <label className="full">
+          Who can take this test (student emails)
+          <textarea
+            placeholder="Paste student emails separated by commas, spaces or new lines. Leave empty for all students."
+            value={form.emails}
+            onChange={change("emails")}
+          />
+        </label>
 
-        <br /><br />
-
-        <button type="submit">Create Assessment</button>
+        <button
+          className="pk-submit"
+          type="submit"
+          disabled={saving}
+        >
+          {saving ? "Creating..." : "Create Assessment"}
+        </button>
       </form>
     </div>
   );

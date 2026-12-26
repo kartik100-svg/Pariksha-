@@ -1,0 +1,122 @@
+.cam, .cam * { box-sizing: border-box; }
+.cam { position: fixed; z-index: 9999; font-family: Inter, system-ui, sans-serif; color: #f8fafc; }
+.cam-modal { inset: 0; display: flex; padding: 16px; background: rgba(0,0,0,.75); overflow: auto; }
+.cam-card { background: #15191c; border: 1px solid #2c3438; border-radius: 16px; overflow: hidden; }
+.cam-modal .cam-card { width: min(520px, 100%); margin: auto; }
+.cam-mini { top: 16px; left: 16px; width: 220px; }
+.cam-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; }
+.cam-stage { position: relative; background: #000; }
+.cam-stage video { display: block; width: 100%; height: auto; }
+.cam-modal video { max-height: 50vh; object-fit: contain; }
+.cam-dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; padding: 12px; background: #15191c; }
+.cam-dots span { padding: 4px 12px; border-radius: 20px; border: 1px solid #3a4449; color: #9aa4aa; font-size: 12px; text-transform: capitalize; }
+.cam-dots span.ok { border-color: #55b584; color: #6ee7a8; }
+.cam-note { margin: 0; padding: 8px 12px; text-align: center; font-size: 13px; color: #6ee7a8; }
+.cam-mini .cam-note { font-size: 12px; }
+.cam .cam-note.bad { color: #fb7185; font-weight: 600; }
+.cam-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 8px 16px 16px; }
+.cam-bar select { min-width: 0; width: 100%; padding: 10px; border: 1px solid #3a4449; border-radius: 8px; background: #0f1316; color: #f8fafc; }
+.cam .cam-bar button { grid-column: 1 / -1; padding: 13px; margin: 0; border: 0; border-radius: 10px; background: linear-gradient(90deg, #55b584, #52b0d2) !important; color: #fff; font-weight: 650; cursor: pointer; }
+.cam .cam-bar button:disabled { opacity: .4; cursor: not-allowed; }
+.cam .cam-head button { padding: 6px 12px; margin: 0; border: 1px solid #3a4449; border-radius: 8px; background: transparent !important; box-shadow: none !important; color: #c8d0d4; cursor: pointer; }
+
+/* Old webcam wrappers are empty */
+.assessment-page .proctoring-panel,
+.assessment-page .assessment-precheck { display: none; }
+
+/* Instructions: one centred card */
+.assessment-page .assessment-preparation-layout { grid-template-columns: minmax(0, 1fr); max-width: 640px; }
+
+/* Exam: cover the app header and sidebar */
+body.exam-running *:has(.assessment-page) {
+  transform: none !important; filter: none !important; backdrop-filter: none !important;
+  animation: none !important; z-index: auto !important;
+}
+body.exam-running { overflow: hidden; }
+body.exam-running .assessment-page {
+  position: fixed; inset: 0; z-index: 1000; margin: 0; overflow: auto;
+  padding: 24px 32px 24px 260px !important;
+}
+
+/* Exam fills the screen */
+body.exam-running .assessment-page { background: #0c1012 !important; padding: 20px 24px 24px 288px !important; }
+.cam-mini { width: 248px; }
+body.exam-running .assessment-page-header { margin: 0 0 16px; min-height: 48px; text-align: left; }
+body.exam-running .assessment-page-header h2 { margin: 0; text-align: left; line-height: 48px; }
+body.exam-running .assessment-timer { position: absolute; top: 20px; right: 24px; margin: 0; }
+body.exam-running .assessment-page .assessment-layout { display: block; width: 100%; max-width: none; margin: 0; }
+body.exam-running .assessment-page .question-sidebar { position: fixed; top: 270px; bottom: 16px; left: 16px; width: 248px; overflow: auto; }
+body.exam-running .assessment-page .question-panel { display: flex; flex-direction: column; min-height: calc(100vh - 110px); width: 100%; max-width: none; }
+body.exam-running .assessment-page .navigation-buttons { margin-top: auto; padding-top: 24px; justify-content: space-between; }
+
+/* Warning screen */
+.exam-block { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 16px; background: rgba(5,8,10,.97); text-align: center; }
+.exam-block > div { max-width: 420px; padding: 32px; border: 1px solid #fb7185; border-radius: 16px; background: #15191c; color: #f8fafc; }
+.exam-block p { margin: 12px 0; color: #c8d0d4; }
+.exam-block button { padding: 12px 28px; border: 0; border-radius: 10px; background: linear-gradient(90deg, #55b584, #52b0d2); color: #fff; font-weight: 650; cursor: pointer; }
+
+@media (max-width: 800px) {
+  body.exam-running .assessment-page .question-sidebar { position: static; width: 100%; margin-bottom: 12px; }
+  body.exam-running .assessment-timer { position: static; margin-bottom: 12px; }
+  .cam-mini { width: 130px; top: 8px; left: 8px; }
+  body.exam-running .assessment-page { padding: 180px 15px 24px !important; }
+}
+
+/* Final exam layout: two real columns, so nothing can overlap */
+html body.exam-running div.assessment-page {
+  z-index: 5000 !important; background: #0c1012 !important; width: 100vw !important; max-width: none !important;
+  padding: 20px 24px 24px 16px !important;
+}
+html body.exam-running .assessment-page-header,
+html body.exam-running .assessment-page .warning-text { margin-left: 272px !important; }
+html body.exam-running .assessment-page div.assessment-layout {
+  display: grid !important; grid-template-columns: 248px minmax(0, 1fr) !important;
+  grid-template-rows: auto !important; gap: 24px !important; width: 100% !important; max-width: none !important; margin: 0 !important;
+}
+html body.exam-running .assessment-page div.question-sidebar {
+  position: static !important; grid-column: 1 !important; grid-row: 1 !important;
+  width: 248px !important; min-width: 0 !important; margin: 174px 0 0 !important; align-self: start !important;
+}
+html body.exam-running .assessment-page div.question-panel {
+  grid-column: 2 !important; grid-row: 1 !important; width: auto !important; margin: 0 !important;
+}
+
+@media (max-width: 800px) {
+  html body.exam-running div.assessment-page { padding: 180px 15px 24px !important; }
+  html body.exam-running .assessment-page-header,
+  html body.exam-running .assessment-page .warning-text { margin-left: 0 !important; }
+  html body.exam-running .assessment-page div.assessment-layout { display: block !important; }
+  html body.exam-running .assessment-page div.question-sidebar { width: 100% !important; margin: 0 0 12px !important; }
+}
+
+/* Bigger question, compact answers */
+html body.exam-running .assessment-page .question-panel h2 { font-size: 15px !important; color: #9aa4aa !important; margin: 0 0 10px !important; }
+html body.exam-running .assessment-page .question-panel > p { font-size: 26px !important; font-weight: 600; line-height: 1.5 !important; color: #f8fafc !important; margin: 0 0 24px !important; }
+html body.exam-running .assessment-page .question-panel .option { width: 100%; max-width: 640px; min-height: 0 !important; margin: 0 0 10px !important; padding: 11px 16px !important; font-size: 15px; }
+html body.exam-running .assessment-page .question-panel .code-editor { max-width: 900px; }
+
+/* Hide the app logo and menus during the exam */
+body.exam-running :not(:has(.assessment-page)):not(.assessment-page):not(.assessment-page *):not(.cam):not(.cam *) { visibility: hidden !important; }
+
+/* Centre the instructions card */
+.assessment-page div.assessment-preparation-layout { margin: 24px auto !important; max-width: 640px !important; justify-content: center; }
+.assessment-page div.assessment-preparation-layout > .assessment-start { margin: 0 auto !important; justify-self: center; }
+
+/* Centre the question and answers inside the question panel */
+html body.exam-running .assessment-page div.question-panel > h2,
+html body.exam-running .assessment-page div.question-panel > p,
+html body.exam-running .assessment-page div.question-panel > .option,
+html body.exam-running .assessment-page div.question-panel > .code-editor,
+html body.exam-running .assessment-page div.question-panel > .navigation-buttons {
+  width: 100% !important; max-width: 760px !important; margin-left: auto !important; margin-right: auto !important;
+}
+html body.exam-running .assessment-page div.question-panel > .navigation-buttons { margin-top: 24px !important; }
+html body.exam-running .assessment-page div.question-panel { justify-content: center; }
+
+/* Instructions: full-width card in the middle (replaces the two-column grid) */
+html .assessment-page div.assessment-preparation-layout {
+  display: block !important; width: 100% !important; max-width: 720px !important; margin: 24px auto !important;
+}
+html .assessment-page div.assessment-preparation-layout > div.assessment-start {
+  width: 100% !important; max-width: none !important; margin: 0 !important;
+}

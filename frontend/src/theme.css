@@ -1,0 +1,176 @@
+/* PARIKSHA theme: matches the student dashboard.
+   Import in App.jsx right after App.css. Delete the import to undo. */
+
+   .container.dark {
+    --card: linear-gradient(145deg, rgba(30,41,59,.88), rgba(15,23,42,.92));
+    --line: rgba(255,255,255,.08);
+    --soft: rgba(255,255,255,.06);
+    --ink: #f8fafc;
+    --muted: #94a3b8;
+  }
+  .container.light {
+    --card: #fff;
+    --line: rgba(15,23,42,.1);
+    --soft: rgba(99,102,241,.08);
+    --ink: #0f172a;
+    --muted: #64748b;
+  }
+  .container { padding: 24px 32px; }
+  
+  /* BRAND */
+  .container > h1 {
+    height: auto;
+    margin: 0;
+    padding: 0;
+    font-size: 34px;
+    line-height: 1.1;
+    text-align: left;
+  }
+  .container > h3 {
+    margin: 2px 0 18px;
+    font-size: 13px;
+    text-align: left;
+    color: var(--muted);
+  }
+  
+  /* NAVBAR */
+  .container .navbar {
+    gap: 16px;
+    margin-bottom: 20px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--card);
+  }
+  .container .nav-links { gap: 6px; }
+  .container .nav-links a {
+    padding: 9px 14px;
+    border-radius: 11px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .container .nav-links a::after { display: none; }
+  .container .nav-links a:hover,
+  .container .nav-links a[aria-current="page"] {
+    background: var(--soft);
+    color: var(--ink);
+  }
+  .container .nav-links a[aria-current="page"] { box-shadow: inset 0 -2px #8b5cf6; }
+  .container .nav-links a:focus-visible { outline: 2px solid #8b5cf6; }
+  .container .nav-right { gap: 10px; }
+  .container .navbar .theme-btn { width: 40px; height: 40px; font-size: 17px; }
+  .container .navbar .nav-right button:not(.theme-btn):not(.icon-btn) {
+    padding: 10px 18px;
+    border-radius: 12px;
+    font-size: 14px;
+  }
+  
+  /* Remove the box-inside-a-box on dashboards */
+  .container .section:has(.admin-dashboard),
+  .container .section:has(.modern-dashboard) {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  
+  /* ADMIN DASHBOARD */
+  .container .admin-dashboard { padding: 8px 0; text-align: left; }
+  .container .admin-dashboard > h1,
+  .container .admin-dashboard > h2,
+  .container .admin-dashboard > h3 {
+    margin: 0;
+    font-size: clamp(23px, 3vw, 32px);
+    font-weight: 750;
+    text-align: left;
+    color: var(--ink);
+  }
+  .container .admin-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin-top: 22px;
+  }
+  .container .admin-grid .admin-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--card);
+    box-shadow: 0 10px 30px rgba(0,0,0,.12);
+    text-align: left;
+    transition: transform .25s, border-color .25s;
+  }
+  .container .admin-grid .admin-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(139,92,246,.45);
+  }
+  .container .admin-card .admin-icon {
+    width: 52px;
+    height: 52px;
+    flex-shrink: 0;
+    margin: 0 0 18px;
+    padding: 13px;
+    border-radius: 14px;
+    font-size: 26px;
+    color: #a78bfa;
+    background: rgba(139,92,246,.15);
+  }
+  .container .admin-card:nth-child(2) .admin-icon { color: #60a5fa; background: rgba(59,130,246,.15); }
+  .container .admin-card:nth-child(3) .admin-icon { color: #22c55e; background: rgba(34,197,94,.13); }
+  .container .admin-card:nth-child(4) .admin-icon { color: #fb923c; background: rgba(249,115,22,.13); }
+  .container .admin-card h3 { margin: 0; font-size: 17px; }
+  .container .admin-card p {
+    flex: 1;
+    margin: 8px 0 14px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .container .admin-grid .admin-card button {
+    align-self: stretch;
+    margin-top: 8px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    font-size: 14px;
+  }
+  
+  /* OTHER SERVICE PAGES (interview room and student dashboard excluded) */
+  .container .section:not(:has(.interview-page, .modern-dashboard, .admin-dashboard)) {
+    padding: 28px;
+    border-radius: 20px;
+    border: 1px solid var(--line);
+    background: var(--card);
+  
+    & h2 { margin-bottom: 18px; font-size: 24px; font-weight: 750; }
+    & :is(input:not([type="radio"], [type="checkbox"]), textarea, select) {
+      border: 1px solid var(--line);
+      padding: 13px 15px;
+      font-size: 14px;
+    }
+    & :is(input, textarea, select):focus-visible { outline: 2px solid #8b5cf6; }
+    & table { font-size: 14px; }
+    & th { color: var(--muted); font-size: 12px; }
+    & th, & td { border-bottom: 1px solid var(--line); }
+    & tbody tr:hover { background: var(--soft); }
+    & .interview-card {
+      border: 1px solid var(--line);
+      background: var(--soft);
+    }
+  }
+  
+  /* RESPONSIVE */
+  @media (max-width: 1100px) {
+    .container .admin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 768px) {
+    .container { padding: 16px 12px; }
+    .container .nav-links { max-width: 100%; flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; }
+    .container .nav-links a { white-space: nowrap; }
+  }
+  @media (max-width: 600px) {
+    .container .admin-grid { grid-template-columns: 1fr; }
+  }

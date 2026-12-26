@@ -1,0 +1,85 @@
+/* Colors and motion. Import after theme.css. */
+:root { --a: #10b981; --a2: #06b6d4; }
+:root[data-accent="sunset"] { --a: #f97316; --a2: #ec4899; }
+:root[data-accent="violet"] { --a: #8b5cf6; --a2: #6366f1; }
+
+.container.dark {
+  --card: rgba(255,255,255,.045); --line: rgba(255,255,255,.1); --soft: rgba(255,255,255,.07);
+  --ink: #fafafa; --muted: #a1a1aa; --bg: #0c0c0f;
+}
+.container.light {
+  --card: rgba(255,255,255,.8); --line: rgba(24,24,27,.1); --soft: rgba(24,24,27,.04);
+  --ink: #18181b; --muted: #63636b; --bg: #fafaf9;
+}
+.container.dark, .container.light {
+  position: relative; isolation: isolate; color: var(--ink); background: var(--bg);
+}
+/* slow drifting glow behind every page */
+.container::before {
+  content: ""; position: fixed; inset: -20%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--a) 24%, transparent), transparent 38%),
+    radial-gradient(circle at 80% 70%, color-mix(in srgb, var(--a2) 20%, transparent), transparent 40%);
+  animation: drift 18s ease-in-out infinite alternate;
+}
+@keyframes drift { to { transform: translate(6%, -5%) scale(1.1); } }
+
+.container > h1 { background: linear-gradient(90deg, var(--a), var(--a2)); -webkit-background-clip: text; background-clip: text; }
+
+/* accent colors */
+.container button:not(.icon-btn):not(.theme-btn),
+.container .navbar .theme-btn,
+.container .dashboard-profile-avatar,
+.container .section .profile-page .profile-avatar {
+  background: linear-gradient(135deg, var(--a), var(--a2));
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--a) 30%, transparent);
+}
+.container .nav-links a[aria-current="page"] { box-shadow: inset 0 -2px var(--a); }
+.container .nav-links a:focus-visible,
+.container :is(input, textarea, select):focus { outline: 2px solid var(--a); }
+.container .admin-card:first-child .admin-icon,
+.container .modern-stat-icon.purple,
+.container .widget-heading-icon.purple,
+.container .assessment-item-icon,
+.container .section .profile-page .profile-role {
+  color: var(--a); background: color-mix(in srgb, var(--a) 15%, transparent);
+}
+.container .dashboard-eyebrow, .container .dashboard-empty-state svg { color: var(--a); }
+
+/* student dashboard follows the theme */
+.container .modern-dashboard { color: var(--ink); }
+.container .modern-stat-card, .container .dashboard-widget { background: var(--card); border-color: var(--line); }
+.container .modern-dashboard :is(h2, h3, h4, strong) { color: var(--ink); }
+.container .modern-dashboard p { color: var(--muted); }
+
+/* glass cards, hover glow, entrance */
+.container :is(.navbar, .admin-card, .modern-stat-card, .dashboard-widget, .profile-card, .section) {
+  backdrop-filter: blur(16px);
+}
+.container :is(.admin-card, .modern-stat-card, .dashboard-widget, .profile-card) {
+  animation: rise .5s ease backwards;
+}
+.container :is(.admin-card, .modern-stat-card):nth-child(2) { animation-delay: .08s; }
+.container :is(.admin-card, .modern-stat-card):nth-child(3) { animation-delay: .16s; }
+.container :is(.admin-card, .modern-stat-card):nth-child(4) { animation-delay: .24s; }
+.container .admin-grid .admin-card:hover,
+.container .modern-stat-card:hover {
+  transform: translateY(-6px); border-color: var(--a);
+  box-shadow: 0 16px 40px color-mix(in srgb, var(--a) 22%, transparent);
+}
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+
+/* theme picker */
+.theme-picker {
+  position: fixed; right: 18px; bottom: 18px; z-index: 10000; display: flex; gap: 8px;
+  padding: 8px; border-radius: 30px; background: var(--bg); border: 1px solid var(--line);
+}
+.container .theme-picker button.theme-dot { width: 24px; height: 24px; padding: 0; border-radius: 50%; }
+.container .theme-picker button.emerald { background: linear-gradient(135deg, #10b981, #06b6d4); }
+.container .theme-picker button.sunset { background: linear-gradient(135deg, #f97316, #ec4899); }
+.container .theme-picker button.violet { background: linear-gradient(135deg, #8b5cf6, #6366f1); }
+.container .theme-picker button[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .container::before, .container * { animation: none !important; transition: none !important; }
+}

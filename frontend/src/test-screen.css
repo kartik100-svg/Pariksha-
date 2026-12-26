@@ -1,0 +1,62 @@
+/* Test screen layout. Import after modern.css. */
+
+/* focus mode: more room, fewer distractions */
+.container:has(.question-sidebar) { padding: 20px 32px; }
+.container:has(.question-sidebar) :is(.admin-sidebar, .navbar, .theme-picker, > h3) { display: none; }
+
+/* remove the box-inside-box backgrounds */
+.container .section:has(.question-sidebar) { padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; }
+.container .section div:has(.question-sidebar) { max-width: 1100px; min-height: 0; margin: 0 auto; padding: 0; background: transparent !important; }
+
+/* left: questions and webcam, right: current question */
+.container .section div:has(> .question-sidebar) {
+  display: grid; grid-template-columns: 280px minmax(0, 1fr); grid-template-rows: auto 1fr;
+  gap: 18px; align-items: start; margin-top: 18px; text-align: left;
+}
+.container div:has(> .question-sidebar) > * { grid-column: 1; width: 100% !important; min-width: 0; margin: 0; }
+.container div:has(> .question-sidebar) > :is(.question-panel, :has(.option)) { grid-column: 2; grid-row: 1 / span 2; }
+
+.container .question-sidebar, .container .question-panel {
+  padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--card);
+}
+.container .question-sidebar h3 { margin: 0 0 12px; font-size: 15px; }
+.container .question-numbers { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 0; }
+.container .section .question-numbers button { padding: 10px 0; border-radius: 10px; font-size: 13px; }
+
+/* webcam */
+.container .webcam-box { text-align: center; }
+.container .webcam-video { height: 160px !important; border: 1px solid var(--line); background: #000; }
+.container .webcam-btn.start { background: linear-gradient(135deg, var(--a), var(--a2)) !important; }
+
+/* answers */
+.container .question-panel .option { margin-top: 10px; padding: 14px 16px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); }
+.container .question-panel .option:has(input:checked) { border-color: var(--a); background: color-mix(in srgb, var(--a) 15%, transparent); }
+.container .question-panel .option input { flex-shrink: 0; margin: 0; padding: 0; accent-color: var(--a); }
+.container .section .question-panel button { margin: 18px 8px 0 0; padding: 11px 24px; font-size: 14px; }
+
+@media (max-width: 900px) {
+  .container .section div:has(> .question-sidebar) { grid-template-columns: 1fr; grid-template-rows: none; }
+  .container div:has(> .question-sidebar) > :is(.question-panel, :has(.option)) { grid-column: 1; grid-row: auto; }
+}
+
+/* centre the test: cancel the space reserved for the hidden sidebar */
+.container.container:has(.question-sidebar) { padding: 20px 32px; }
+.container.container:has(.question-sidebar) > h1 { max-width: 1100px; margin: 0 auto 8px; }
+
+/* timer and webcam follow the theme instead of dark blue */
+.container .section:has(.question-sidebar) [class*="timer"],
+.container .webcam-box { background: var(--card) !important; border: 1px solid var(--line) !important; color: var(--ink); }
+.container .webcam-box { padding: 18px; border-radius: 18px; }
+
+/* start and result screens follow the theme */
+.container .section:has(.assessment-page) { padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; }
+.container .section .assessment-page { min-height: 0; background: transparent !important; color: var(--ink); }
+.container .section :is(.assessment-start, .result-box) {
+  max-width: 560px; margin: 24px auto; padding: 36px; text-align: center;
+  border: 1px solid var(--line); border-radius: 20px; background: var(--card);
+}
+
+/* result screen buttons */
+.result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 24px; }
+.result-actions a { padding: 12px 22px; border-radius: 12px; font-size: 14px; font-weight: 700; text-decoration: none; color: #fff; background: linear-gradient(135deg, var(--a, #10b981), var(--a2, #06b6d4)); }
+.result-actions a.secondary { color: var(--ink); background: var(--soft); border: 1px solid var(--line); }

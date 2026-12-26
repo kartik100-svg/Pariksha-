@@ -1,108 +1,172 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import "@tensorflow/tfjs";
 import * as cocoSsd from "@tensorflow-models/coco-ssd";
+import "./WebcamBox.css";
 
-function WebcamBox() {
+function WebcamBox({ onReady, started, onContinue, onClose }) {
   const videoRef = useRef(null);
-
-  const [personStatus, setPersonStatus] = useState("Camera not started");
-  const [cameraOn, setCameraOn] = useState(false);
-
-  const modelRef = useRef(null);
   const streamRef = useRef(null);
-  const animRef = useRef(null);
+  const modelRef = useRef(null);
+  const timerRef = useRef(null);
+  const runRef = useRef(0);
+  const startedRef = useRef(started);
+  const lastIssue = useRef("");
 
-  const startCamera = async () => {
+  const [devices, setDevices] = useState([]);
+  const [camId, setCamId] = useState("");
+  const [micId, setMicId] = useState("");
+  const [checks, setChecks] = useState({ camera: false, mic: false, model: false, person: false });
+  const [issue, setIssue] = useState("");
+  const [warnings, setWarnings] = useState(0);
+  const [error, setError] = useState("");
+
+  const ready = Object.values(checks).every(Boolean);
+
+  useEffect(() => { onReady?.(ready); }, [ready]);
+
+  useEffect(() => {
+    startedRef.current = started;
+    document.body.classList.toggle("exam-running", started);
+    return () => document.body.classList.remove("exam-running");
+  }, [started]);
+
+  const stop = () => {
+    runRef.current += 1;
+    clearTimeout(timerRef.current);
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+  };
+
+  const report = (text) => {
+    if (startedRef.current && text && text !== lastIssue.current) {
+      setWarnings((n) => n + 1);
+    }
+    lastIssue.current = text;
+    setIssue(text);
+  };
+
+  const open = async (cam = camId, mic = micId) => {
+    stop();
+    const run = runRef.current;
+    setError("");
+    setChecks({ camera: false, mic: false, model: false, person: false });
+
     try {
-      setPersonStatus("Starting camera...");
-
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: true,
-        audio: true,
+        video: cam ? { deviceId: { exact: cam } } : true,
+        audio: mic ? { deviceId: { exact: mic } } : true,
       });
 
-      streamRef.current = stream;
-      setCameraOn(true);
+      if (run !== runRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
 
+      streamRef.current = stream;
       videoRef.current.srcObject = stream;
       await videoRef.current.play();
 
-      setPersonStatus("Loading detection model...");
+      stream.getTracks().forEach((track) => {
+        track.onended = () => {
+          const key = track.kind === "video" ? "camera" : "mic";
+          setChecks((c) => ({ ...c, [key]: false }));
+          report(`${key === "camera" ? "Camera" : "Microphone"} disconnected`);
+        };
+      });
 
-      if (!modelRef.current) {
-        modelRef.current = await cocoSsd.load();
-      }
+      setDevices(await navigator.mediaDevices.enumerateDevices());
+      setCamId(stream.getVideoTracks()[0].getSettings().deviceId);
+      setMicId(stream.getAudioTracks()[0].getSettings().deviceId);
+      setChecks((c) => ({ ...c, camera: true, mic: true }));
 
-      setPersonStatus("Scanning...");
+      modelRef.current ||= await cocoSsd.load();
+      if (run !== runRef.current) return;
+      setChecks((c) => ({ ...c, model: true }));
 
       const detect = async () => {
-        if (!modelRef.current || !videoRef.current || !cameraOn) return;
+        try {
+          const found = await modelRef.current.detect(videoRef.current);
+          if (run !== runRef.current) return;
 
-        const predictions = await modelRef.current.detect(videoRef.current);
-        const people = predictions.filter((p) => p.class === "person");
+          const people = found.filter((p) => p.class === "person").length;
+          const phone = found.some((p) => p.class === "cell phone");
 
-        setPersonStatus(
-          people.length > 0
-            ? `✓ ${people.length} person(s) detected`
-            : "⚠ No person detected"
-        );
-
-        animRef.current = requestAnimationFrame(detect);
+          report(
+            phone ? "Mobile phone detected"
+              : people === 0 ? "No person detected"
+              : people > 1 ? "More than one person detected"
+              : ""
+          );
+          setChecks((c) => ({ ...c, person: people === 1 && !phone }));
+        } catch (err) {
+          console.error("Detection error:", err);
+        }
+        if (run === runRef.current) timerRef.current = setTimeout(detect, 700);
       };
 
-      animRef.current = requestAnimationFrame(detect);
-    } catch (error) {
-      console.error("Camera error:", error);
-      setPersonStatus("Camera permission denied");
-      setCameraOn(false);
+      detect();
+    } catch (err) {
+      console.error(err);
+      setError("Could not start. Allow camera and microphone access, then retry.");
     }
   };
 
-  const stopCamera = () => {
-    if (animRef.current) {
-      cancelAnimationFrame(animRef.current);
-      animRef.current = null;
-    }
+  useEffect(() => {
+    open();
+    return stop;
+  }, []);
 
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-    }
+  const select = (kind, value, onChange) => (
+    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={kind}>
+      {devices
+        .filter((d) => d.kind === kind)
+        .map((d) => (
+          <option key={d.deviceId} value={d.deviceId}>{d.label}</option>
+        ))}
+    </select>
+  );
 
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
+  return createPortal(
+    <div className={started ? "cam cam-mini" : "cam cam-modal"}>
+      <div className="cam-card">
+        {!started && (
+          <div className="cam-head">
+            <strong>Camera check</strong>
+            <button onClick={onClose}>Cancel</button>
+          </div>
+        )}
+        <div className="cam-stage">
+          <video ref={videoRef} autoPlay playsInline muted />
+          {!started && (
+            <div className="cam-dots">
+              {Object.entries(checks).map(([name, ok]) => (
+                <span key={name} className={ok ? "ok" : ""}>{name}</span>
+              ))}
+            </div>
+          )}
+        </div>
 
-    setCameraOn(false);
-    setPersonStatus("Camera stopped");
-  };
-
-  return (
-    <div className="webcam-box">
-      <h3>Live Webcam</h3>
-
-      <div className="webcam-actions">
-        {!cameraOn ? (
-          <button className="webcam-btn start" onClick={startCamera}>
-            Start Webcam
-          </button>
+        {started ? (
+          <p className={issue ? "cam-note bad" : "cam-note"}>
+            {issue || "Monitoring"} · Warnings: {warnings}
+          </p>
         ) : (
-          <button className="webcam-btn stop" onClick={stopCamera}>
-            Stop Webcam
-          </button>
+          <>
+            <p className={error || issue ? "cam-note bad" : "cam-note"}>
+              {error || issue || (ready ? "All checks passed" : "Checking your setup...")}
+            </p>
+            <div className="cam-bar">
+              {select("videoinput", camId, (v) => open(v, micId))}
+              {select("audioinput", micId, (v) => open(camId, v))}
+              {error && <button onClick={() => open("", "")}>Retry</button>}
+              <button disabled={!ready} onClick={onContinue}>Start assessment</button>
+            </div>
+          </>
         )}
       </div>
-
-      <video
-        ref={videoRef}
-        autoPlay
-        playsInline
-        muted
-        className="webcam-video"
-      />
-
-      <p className="webcam-status">{personStatus}</p>
-    </div>
+    </div>,
+    document.body
   );
 }
 

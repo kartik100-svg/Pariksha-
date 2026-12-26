@@ -1,0 +1,23 @@
+.results { width: 100%; max-width: 900px; margin: 0 auto; text-align: left; color: #f8fafc; }
+.results h2 { margin: 0 0 20px; font-size: 28px; text-align: left; }
+.results .results-note { color: #9aa4aa; text-align: left; }
+.results .results-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+
+.results .result-card {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+  margin: 0; padding: 18px 20px; background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px;
+}
+
+.results .result-card h3 { margin: 0 0 6px; font-size: 18px; text-align: left; }
+.results .result-card p { margin: 0; font-size: 13px; color: #9aa4aa; }
+
+.results .result-score { width: 200px; text-align: right; }
+.results .result-score strong { font-size: 22px; }
+.results .result-score small { color: #9aa4aa; }
+.results .result-bar { height: 6px; margin: 8px 0 4px; background: rgba(255, 255, 255, 0.1); border-radius: 6px; overflow: hidden; }
+.results .result-bar span { display: block; height: 100%; background: linear-gradient(90deg, #55b584, #52b0d2); }
+
+@media (max-width: 600px) {
+  .results .result-score { width: 100%; text-align: left; }
+}

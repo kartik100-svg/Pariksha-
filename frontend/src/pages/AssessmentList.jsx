@@ -1,61 +1,86 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { FaCode, FaListUl, FaClock, FaCalendarAlt } from "react-icons/fa";
 import API from "../services/api";
 import "./AssessmentList.css";
 
+const isClosed = (a) => Boolean(a.expiresAt) && new Date(a.expiresAt) <= new Date();
+
 function AssessmentList() {
   const [assessments, setAssessments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
     const fetchAssessments = async () => {
-      const res = await API.get("/assessments");
-      setAssessments(res.data.assessments);
+      try {
+        const res = await API.get("/assessments");
+        setAssessments(res.data.assessments);
+      } catch (err) {
+        setError(err.response?.data?.message || "Could not load assessments. Please reload.");
+      } finally {
+        setLoading(false);
+      }
     };
 
     fetchAssessments();
   }, []);
 
+  // open tests first
+  const sorted = [...assessments].sort((a, b) => isClosed(a) - isClosed(b));
+
   return (
     <div className="assessment-list-page">
       <div className="assessment-list-header">
-        <span className="assessment-eyebrow">LEARNING PORTAL</span>
-        <h2>Available Assessments</h2>
-        <p>Choose an assessment and test your technical knowledge.</p>
+        <h2>Assessments</h2>
+        <p>Choose a test and check your technical knowledge.</p>
       </div>
 
       <div className="assessment-list-grid">
-        {assessments.map((assessment) => (
-          <div className="assessment-list-card" key={assessment._id}>
-            <div className="assessment-card-icon">
-              <span>✦</span>
+        {sorted.map((assessment) => {
+          const closed = isClosed(assessment);
+          const Icon = assessment.type === "coding" ? FaCode : FaListUl;
+
+          return (
+            <div className={`assessment-list-card ${closed ? "closed" : ""}`} key={assessment._id}>
+              <div className="assessment-card-top">
+                <div className="assessment-card-icon"><Icon /></div>
+                <span className="assessment-badge">{closed ? "Closed" : "Open"}</span>
+              </div>
+
+              <h3>{assessment.title}</h3>
+              <p className="assessment-card-description">{assessment.description}</p>
+
+              <div className="assessment-card-meta">
+                <span>{assessment.type === "coding" ? "Coding" : "MCQ"}</span>
+                <span><FaClock /> {assessment.duration} min</span>
+                {assessment.expiresAt && (
+                  <span>
+                    <FaCalendarAlt /> {closed ? "Ended" : "Ends"}{" "}
+                    {new Date(assessment.expiresAt).toLocaleString("en-IN", {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })}
+                  </span>
+                )}
+              </div>
+
+              <button
+                className="assessment-start-btn"
+                disabled={closed}
+                onClick={() => navigate(`/assessment/${assessment._id}`)}
+              >
+                {closed ? "Test closed" : "Start test"}
+              </button>
             </div>
-
-            <h3>{assessment.title}</h3>
-            <p className="assessment-card-description">
-              {assessment.description}
-            </p>
-
-            <div className="assessment-card-meta">
-              <span>Type: {assessment.type}</span>
-              <span>Duration: {assessment.duration} minutes</span>
-            </div>
-
-            <button
-              className="assessment-start-btn"
-              onClick={() => navigate(`/assessment/${assessment._id}`)}
-            >
-              Start Test <span>→</span>
-            </button>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
-      {assessments.length === 0 && (
+      {(loading || error || assessments.length === 0) && (
         <div className="assessment-empty">
-          <h3>No assessments available</h3>
-          <p>Please check again later.</p>
+          <h3>{loading ? "Loading assessments..." : error || "No assessments available"}</h3>
         </div>
       )}
     </div>
