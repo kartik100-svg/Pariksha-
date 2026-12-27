@@ -1,0 +1,26 @@
+/* Interview lists. Import after modern.css. */
+.container .section:has(.interview-card) { padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; }
+
+/* responsive card grid */
+.container .section div:has(> .interview-card) {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 18px; max-width: none; margin: 0; text-align: left;
+}
+.container div:has(> .interview-card) > :not(.interview-card) { grid-column: 1 / -1; }
+.container .section div:has(> .interview-card) > h2 { margin: 0; font-size: 28px; }
+
+.container .section .interview-card {
+  display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 22px; text-align: left;
+  border: 1px solid var(--line); border-radius: 18px; background: var(--card);
+  transition: transform .2s, border-color .2s;
+}
+.container .section .interview-card:hover { transform: translateY(-5px); border-color: var(--a, #10b981); }
+.container .interview-card h3 { margin: 0 0 4px; font-size: 18px; overflow-wrap: anywhere; }
+.container .interview-card p { margin: 0; font-size: 13px; color: var(--muted); }
+.container .interview-card p strong { color: var(--ink); }
+
+/* button sits at the bottom and fits its text */
+.container .section .interview-card button {
+  width: 100%; height: auto; margin: auto 0 0; padding: 12px; border-radius: 12px; font-size: 14px; white-space: nowrap;
+}
+.container .interview-card p:last-of-type { margin-bottom: 12px; }

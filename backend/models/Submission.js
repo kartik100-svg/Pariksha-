@@ -7,27 +7,67 @@ const submissionSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+
     assessmentId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Assessment",
       required: true,
     },
+
     answers: [
       {
         questionId: {
           type: mongoose.Schema.Types.ObjectId,
           ref: "Question",
+          required: true,
         },
-        selectedAnswer: String,
+        selectedAnswer: {
+          type: String,
+          default: "",
+        },
       },
     ],
-    score: { type: Number, default: 0 },
+
+    score: {
+      type: Number,
+      default: 0,
+    },
+
+    status: {
+      type: String,
+      enum: ["in_progress", "completed"],
+      default: "in_progress",
+    },
+
+    startedAt: {
+      type: Date,
+      default: null,
+    },
+
+    deadlineAt: {
+      type: Date,
+      default: null,
+    },
+
+    submittedAt: {
+      type: Date,
+      default: null,
+    },
+
+    currentQuestionIndex: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   { timestamps: true }
 );
 
-// one submission per student per test
-submissionSchema.index({ studentId: 1, assessmentId: 1 }, { unique: true });
+// Enforce one attempt per student per assessment.
+submissionSchema.index(
+  { studentId: 1, assessmentId: 1 },
+  { unique: true }
+);
 
 const Submission = mongoose.model("Submission", submissionSchema);
 

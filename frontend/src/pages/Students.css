@@ -1,0 +1,7 @@
+.students-page { text-align: left; color: var(--ink); }
+.container .students-page h2 { margin: 0; font-size: 28px; }
+.students-page > p { margin: 4px 0 16px; font-size: 14px; color: var(--muted); }
+.container .students-page input { max-width: 360px; margin: 0; }
+.students-table { overflow-x: auto; }
+.students-page td a { color: var(--a, #10b981); }
+.students-page .students-empty { margin-top: 30px; text-align: center; }

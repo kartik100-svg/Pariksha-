@@ -1,438 +1,137 @@
+
 /* =========================================
-   PARIKSHA - ASSESSMENT PAGE
+   PARIKSHA - ASSESSMENT PAGE FIX
 ========================================= */
 
+/* Main assessment container */
 .assessment-page {
   min-height: 100vh;
-  padding: 35px 4%;
-  background: #090b18;
+  width: 100%;
+  padding: 25px 4%;
+  background: transparent;
   color: #f8fafc;
   font-family: Inter, system-ui, sans-serif;
-}
-
-.assessment-page,
-.assessment-page *,
-.assessment-page *::before,
-.assessment-page *::after {
   box-sizing: border-box;
 }
 
-/* ---------- Page header ---------- */
-
+/* Center assessment title */
 .assessment-page-header {
-  margin-bottom: 25px;
+  width: 100%;
+  text-align: center;
+  margin: 0 auto 25px;
 }
 
 .assessment-page-header h2 {
+  margin: 0;
   color: #f8fafc;
-  font-size: 28px;
+  font-size: 25px;
   font-weight: 750;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
-/* =========================================
-   PREPARATION SCREEN
-========================================= */
-
+/* Preparation layout - one card by default */
 .assessment-page .assessment-preparation-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 768px);
+  justify-content: center;
+  align-items: start;
   gap: 24px;
   width: 100%;
   max-width: 1100px;
-  margin: 35px auto;
-  align-items: start;
+  margin: 25px auto;
 }
 
-.assessment-page .assessment-start,
-.assessment-page .assessment-precheck {
-  min-width: 0;
+/* Two columns only when camera check appears */
+.assessment-page .assessment-preparation-layout:has(.assessment-precheck) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Instructions card */
+.assessment-page .assessment-start {
   width: 100%;
-  margin: 0;
-  align-self: start;
-}
-
-.assessment-start {
-  padding: 35px;
+  max-width: 768px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 30px;
   text-align: center;
-  background: #151a30;
-  border: 1px solid #292f4a;
+  background: rgba(25, 29, 35, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 20px;
   box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
 }
 
-.assessment-start h3 {
-  margin-bottom: 20px;
+.assessment-page .assessment-start h3 {
+  margin: 0 0 16px;
   color: #f8fafc;
-  font-size: 23px;
+  font-size: 22px;
+  font-weight: 700;
 }
 
-.assessment-start p {
-  margin: 15px 0;
-  color: #a5a9c5;
+.assessment-page .assessment-start p {
+  margin: 12px 0;
+  color: #a1a1aa;
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
-.precheck-instructions {
-  margin: 25px 0;
+/* Status message */
+.assessment-page .assessment-status {
+  width: 100%;
   padding: 20px;
-  text-align: left;
-  background: #0e1225;
-  border: 1px solid #292f4a;
+  margin: 22px 0;
   border-radius: 12px;
+  text-align: left;
 }
 
-.precheck-instructions h4 {
-  margin-bottom: 16px;
-  color: #22d3ee;
+.assessment-page .assessment-status h3 {
+  margin: 0 0 10px;
   font-size: 18px;
-  text-align: center;
+  font-weight: 700;
 }
 
-.precheck-instructions p {
-  margin: 14px 0;
-  color: #34d399;
-  font-size: 14px;
+.assessment-page .assessment-status p {
+  margin: 6px 0;
+  line-height: 1.6;
+  font-size: 13px;
 }
 
-.assessment-start button {
-  margin-top: 25px;
-  padding: 14px 32px;
-  background: linear-gradient(90deg, #8b5cf6, #06b6d4);
+/* No questions / invalid status */
+.assessment-page .assessment-status.invalid {
+  background: #fff8ec;
+  border: 1px solid #fbbf24;
+  color: #92400e;
+}
+
+.assessment-page .assessment-status.invalid h3 {
+  color: #92400e;
+}
+
+.assessment-page .assessment-status.invalid p {
+  color: #a1a1aa;
+}
+
+/* Assessment button */
+.assessment-page .assessment-start button {
+  margin-top: 20px;
+  padding: 14px 28px;
+  background: linear-gradient(100deg, #8b5cf6, #06b6d4);
   color: white;
   border: none;
   border-radius: 10px;
+  font-size: 15px;
   font-weight: 650;
   cursor: pointer;
   transition: 0.2s ease;
 }
 
-.assessment-start button:hover:not(:disabled) {
+.assessment-page .assessment-start button:hover {
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(6, 182, 212, 0.2);
 }
 
-.assessment-start button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-/* =========================================
-   WEBCAM
-========================================= */
-
-.assessment-page .assessment-precheck .webcam-box {
-  width: 100%;
-  height: auto;
-  min-height: 0;
-  padding: 24px;
-  text-align: center;
-  background: #151a30;
-  border: 1px solid #292f4a;
-  border-radius: 18px;
-}
-
-.webcam-box h3 {
-  margin-bottom: 18px;
-  color: #f8fafc;
-  font-size: 21px;
-}
-
-/* Full camera picture, never cropped.
-   !important is needed because another style fixes the height. */
-.assessment-page .webcam-box video.webcam-video {
-  display: block;
-  width: 100% !important;
-  height: auto !important;
-  max-height: none !important;
-  aspect-ratio: auto !important;
-  object-fit: contain !important;
-  background: #000;
-  border: 1px solid #292f4a;
-  border-radius: 12px;
-}
-
-.webcam-status {
-  margin: 15px 0;
-  color: #a5a9c5;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.webcam-btn {
-  padding: 13px 28px;
-  border: none;
-  border-radius: 10px;
-  color: white;
-  background: linear-gradient(90deg, #8b5cf6, #06b6d4);
-  font-weight: 650;
-  cursor: pointer;
-  transition: 0.2s ease;
-}
-
-.webcam-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 5px 18px rgba(6, 182, 212, 0.2);
-}
-
-.webcam-btn:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-
-.camera-ready {
-  margin-top: 15px;
-  padding: 13px;
-  border-radius: 10px;
-  color: #34d399;
-  background: rgba(52, 211, 153, 0.1);
-  border: 1px solid rgba(52, 211, 153, 0.25);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-/* =========================================
-   TIMER
-========================================= */
-
-.assessment-timer {
-  display: inline-flex;
-  padding: 12px 18px;
-  margin-bottom: 20px;
-  background: #151a30;
-  border: 1px solid #292f4a;
-  border-radius: 10px;
-  color: #22d3ee;
-  font-size: 17px;
-}
-
-.warning-text {
-  margin-bottom: 15px;
-  color: #fb7185;
-  font-weight: 600;
-}
-
-/* =========================================
-   EXAM LAYOUT
-   Left: questions, then webcam. Right: question.
-========================================= */
-
-.assessment-page .assessment-layout {
-  display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  gap: 18px;
-  align-items: start;
-}
-
-.question-sidebar,
-.proctoring-panel,
-.question-panel {
-  min-width: 0;
-  background: #151a30;
-  border: 1px solid #292f4a;
-  border-radius: 16px;
-}
-
-.assessment-page .question-sidebar {
-  grid-column: 1;
-  grid-row: 1;
-  padding: 20px;
-}
-
-.assessment-page .proctoring-panel {
-  grid-column: 1;
-  grid-row: 2;
-  padding: 14px;
-}
-
-.assessment-page .question-panel {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  padding: 28px;
-}
-
-/* No second box inside the webcam panel */
-.assessment-page .proctoring-panel .webcam-box {
-  width: 100%;
-  height: auto;
-  min-height: 0;
-  padding: 0;
-  text-align: center;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-}
-
-.proctoring-panel .webcam-box h3 {
-  margin-bottom: 12px;
-  font-size: 17px;
-}
-
-.proctoring-panel .webcam-status {
-  margin: 10px 0;
-  font-size: 12px;
-}
-
-.proctoring-panel .webcam-btn {
-  padding: 10px 15px;
-  font-size: 12px;
-}
-
-/* ---------- Question list ---------- */
-
-.question-sidebar h3 {
-  margin-bottom: 18px;
-  font-size: 17px;
-}
-
-.question-numbers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.question-btn {
-  width: 48px;
-  height: 42px;
-  background: #0e1225;
-  color: #a5a9c5;
-  border: 1px solid #292f4a;
-  border-radius: 9px;
-  cursor: pointer;
-  transition: 0.2s ease;
-}
-
-.question-btn:hover {
-  border-color: #8b5cf6;
-}
-
-.question-btn.active-question {
-  background: #8b5cf6;
-  color: white;
-  border-color: #8b5cf6;
-}
-
-/* ---------- Question content ---------- */
-
-.question-panel h2 {
-  margin-bottom: 18px;
-  color: #f8fafc;
-  font-size: 23px;
-}
-
-.question-panel > p {
-  margin-bottom: 25px;
-  color: #a5a9c5;
-  line-height: 1.7;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.option {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  margin: 12px 0;
-  padding: 15px;
-  background: #0e1225;
-  border: 1px solid #292f4a;
-  border-radius: 10px;
-  color: #dce1f5;
-  cursor: pointer;
-  transition: border-color 0.2s ease;
-}
-
-.option:hover {
-  border-color: #8b5cf6;
-}
-
-.option input {
-  flex-shrink: 0;
-  width: 17px;
-  height: 17px;
-  accent-color: #8b5cf6;
-}
-
-.code-editor {
-  display: block;
-  width: 100%;
-  min-height: 280px;
-  padding: 18px;
-  resize: vertical;
-  background: #080b16;
-  color: #67e8f9;
-  border: 1px solid #292f4a;
-  border-radius: 12px;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 14px;
-  line-height: 1.7;
-  outline: none;
-}
-
-.code-editor:focus {
-  border-color: #8b5cf6;
-}
-
-/* ---------- Navigation ---------- */
-
-.navigation-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 20px;
-}
-
-.navigation-buttons button {
-  padding: 12px 22px;
-  background: linear-gradient(90deg, #8b5cf6, #06b6d4);
-  color: white;
-  border: none;
-  border-radius: 9px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: 0.2s ease;
-}
-
-.navigation-buttons button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  filter: brightness(1.1);
-}
-
-.navigation-buttons button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* =========================================
-   RESULT SCREEN
-========================================= */
-
-.result-box {
-  width: 100%;
-  max-width: 650px;
-  margin: 70px auto;
-  padding: 45px;
-  text-align: center;
-  background: #151a30;
-  border: 1px solid #292f4a;
-  border-radius: 18px;
-}
-
-.result-box h2 {
-  margin-bottom: 20px;
-  color: #34d399;
-}
-
-.result-box h3 {
-  margin-bottom: 15px;
-  font-size: 24px;
-}
-
-.result-box p {
-  color: #a5a9c5;
-}
-
-.result-actions {
+/* Back button */
+.assessment-page .result-actions {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
@@ -440,86 +139,52 @@
   margin-top: 25px;
 }
 
-.result-actions a {
-  padding: 12px 20px;
+.assessment-page .result-actions a {
+  padding: 12px 22px;
   color: white;
-  background: linear-gradient(90deg, #8b5cf6, #06b6d4);
+  background: linear-gradient(100deg, #8b5cf6, #06b6d4);
   border-radius: 9px;
   text-decoration: none;
+  font-weight: 600;
+  transition: 0.2s ease;
 }
 
-.result-actions a.secondary {
-  background: #292f4a;
+.assessment-page .result-actions a:hover {
+  transform: translateY(-2px);
 }
 
-/* =========================================
-   TABLET
-========================================= */
-
-@media (max-width: 1050px) {
-  .assessment-page .assessment-layout {
-    grid-template-columns: 210px minmax(0, 1fr);
-  }
-
-  .assessment-page .assessment-preparation-layout {
-    gap: 18px;
-  }
+/* Camera check */
+.assessment-page .assessment-precheck {
+  width: 100%;
+  min-width: 0;
 }
 
-/* =========================================
-   MOBILE
-========================================= */
-
+/* Mobile responsive */
 @media (max-width: 700px) {
   .assessment-page {
-    padding: 25px 15px;
+    padding: 20px 14px;
   }
 
   .assessment-page-header h2 {
-    font-size: 23px;
+    font-size: 22px;
   }
 
   .assessment-page .assessment-preparation-layout,
-  .assessment-page .assessment-layout {
+  .assessment-page .assessment-preparation-layout:has(.assessment-precheck) {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto;
-    gap: 15px;
+    gap: 16px;
+    margin: 20px auto;
   }
 
-  .assessment-page .question-sidebar,
-  .assessment-page .proctoring-panel,
-  .assessment-page .question-panel {
-    grid-column: 1;
-    grid-row: auto;
-  }
-
-  .assessment-start {
+  .assessment-page .assessment-start {
     padding: 24px 18px;
   }
 
-  .assessment-page .assessment-precheck .webcam-box {
-    padding: 18px;
+  .assessment-page .assessment-start h3 {
+    font-size: 20px;
   }
 
-  .assessment-page .question-sidebar {
+  .assessment-page .assessment-status {
     padding: 16px;
-  }
-
-  .assessment-page .question-panel {
-    padding: 20px 16px;
-  }
-
-  .result-box {
-    margin: 30px auto;
-    padding: 25px 18px;
-  }
-
-  .code-editor {
-    min-height: 220px;
-    font-size: 13px;
-  }
-
-  .result-actions {
-    flex-direction: column;
   }
 }

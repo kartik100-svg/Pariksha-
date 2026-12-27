@@ -1,128 +1,67 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import API from "../services/api";
+import GoogleButton from "../components/GoogleButton";
+import AuthLayout from "../components/AuthLayout";
 
 function Login() {
-
   const navigate = useNavigate();
-
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("student");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   const handleLogin = async (e) => {
-
     e.preventDefault();
+    setError("");
+    setBusy(true);
 
     try {
+      const res = await API.post("/auth/login", { email, password, role });
+      const { token, user } = res.data;
 
-      const res = await API.post("/auth/login", {
-        email,
-        password,
-        role,
-      });
-      localStorage.setItem(
-        "token",
-        res.data.token
-      );
+      localStorage.setItem("token", token);
+      localStorage.setItem("user", JSON.stringify(user));
+      localStorage.setItem("isLoggedIn", "true");
+      localStorage.setItem("role", user.role);
 
-      localStorage.setItem(
-        "user",
-        JSON.stringify(res.data.user)
-      );
-
-      localStorage.setItem(
-        "isLoggedIn",
-        "true"
-      );
-
-      localStorage.setItem(
-        "role",
-        res.data.user.role
-      );
-
-      alert("Login Successful");
-
-      if (res.data.user.role === "admin") {
-
-        navigate("/admin");
-
-      } else {
-
-        navigate("/dashboard");
-
-      }
-
-    } catch (error) {
-
-      console.log(error.response?.data);
-
-      alert(
-        error.response?.data?.message || "Login Failed"
-      );
-
+      navigate(user.role === "admin" ? "/admin" : "/dashboard");
+    } catch (err) {
+      setError(err.response?.data?.message || "Login failed. Please try again.");
+      setBusy(false);
     }
-
   };
 
   return (
-
-    <div className="login-page">
-
-      <div className="login-card">
-
-        <h2>Login</h2>
-
-        <form onSubmit={handleLogin}>
-
-          <input
-            type="email"
-            placeholder="Enter Email"
-            value={email}
-            onChange={(e) =>
-              setEmail(e.target.value)
-            }
-          />
-
-          <input
-            type="password"
-            placeholder="Enter Password"
-            value={password}
-            onChange={(e) =>
-              setPassword(e.target.value)
-            }
-          />
-
-          <select
-            value={role}
-            onChange={(e) =>
-              setRole(e.target.value)
-            }
-          >
-
-            <option value="student">
-              Student
-            </option>
-
-            <option value="admin">
-              Admin / Teacher
-            </option>
-
+    <AuthLayout title="Welcome back" subtitle="Log in to continue to Pariksha.">
+      <form onSubmit={handleLogin}>
+        <label>
+          Email
+          <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        <label>
+          Password
+          <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+        </label>
+        <label>
+          Role
+          <select value={role} onChange={(e) => setRole(e.target.value)}>
+            <option value="student">Student</option>
+            <option value="admin">Admin / Teacher</option>
           </select>
+        </label>
+        {error && <p className="auth-message" role="alert">{error}</p>}
+        <button type="submit" disabled={busy}>{busy ? "Logging in..." : "Log in"}</button>
+      </form>
 
-          <button type="submit">
-            Login
-          </button>
-
-        </form>
-
+      <div className="gauth-google">
+        <GoogleButton />
       </div>
 
-    </div>
-
+      <p className="auth-switch">New here? <Link to="/register">Create an account</Link></p>
+    </AuthLayout>
   );
-
 }
-
 
 export default Login;

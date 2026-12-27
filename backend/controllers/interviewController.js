@@ -3,9 +3,15 @@ import User from "../models/user.js";
 
 export const createInterview = async (req, res) => {
   try {
+    if (!["admin", "interviewer"].includes(req.user.role)) {
+      return res.status(403).json({
+        message: "Only interviewers can schedule interviews",
+      });
+    }
+
     const { title, description, studentEmail, date, time } = req.body;
 
-    const student = await User.findOne({ email: studentEmail });
+    const student = await User.findOne({ email: studentEmail, role: "student" });
 
     if (!student) {
       return res.status(404).json({

@@ -1,0 +1,24 @@
+/* Login and Register. Colors come from your theme. */
+.container:has(.auth) .navbar { display: none; }
+.container .section:has(.auth) { padding: 0; border: 0; background: none; box-shadow: none; backdrop-filter: none; }
+
+.container .section .auth {
+  & .auth-card { max-width: 420px; margin: 8px auto; padding: 32px; text-align: left; border: 1px solid var(--line); border-radius: 22px; background: var(--card); box-shadow: 0 20px 50px rgba(0,0,0,.18); }
+  & h2 { margin: 0 0 6px; font-size: 26px; color: var(--ink); }
+  & .auth-sub { margin: 0 0 22px; font-size: 14px; color: var(--muted); }
+  & form { display: flex; flex-direction: column; gap: 14px; }
+  & label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink); }
+  & :is(input, select) { width: 100%; margin: 0; padding: 12px 14px; font-size: 14px; color: var(--ink); background: var(--soft); border: 1px solid var(--line); border-radius: 12px; }
+  & :is(input, select):focus { outline: 2px solid var(--a, #10b981); }
+  & option { color: #111827; }
+  & button[type="submit"] { width: 100%; margin-top: 6px; padding: 13px; font-size: 15px; border-radius: 12px; }
+  & button:disabled { opacity: .6; cursor: wait; }
+  & .auth-message { margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 13px; color: #ef4444; background: rgba(239,68,68,.12); }
+  & .auth-switch { margin: 18px 0 0; text-align: center; font-size: 14px; color: var(--muted); }
+  & .auth-switch a { font-weight: 700; color: var(--a, #10b981); }
+}
+
+/* Google button */
+.google-signin { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.google-signin > div { display: flex; justify-content: center; color-scheme: light; }
+.container .section .auth .auth-divider { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
