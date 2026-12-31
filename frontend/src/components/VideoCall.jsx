@@ -100,10 +100,12 @@ function VideoCall({ roomId, role, socketRef }) {
     };
 
     peer.onicecandidateerror = (event) => {
-      console.error("ICE candidate error:", {
+      console.error("ICE CANDIDATE ERROR:", {
         url: event.url,
         errorCode: event.errorCode,
         errorText: event.errorText,
+        address: event.address,
+        port: event.port,
       });
     };
     stream.getTracks().forEach((track) => {
@@ -130,14 +132,24 @@ function VideoCall({ roomId, role, socketRef }) {
     };
 
     // Send ICE candidates
-    peer.onicecandidate = (event) => {
-      if (event.candidate) {
-        socketRef.current?.emit("webrtc-ice-candidate", {
-          roomId,
-          candidate: event.candidate,
-        });
-      }
-    };
+    // Send ICE candidates
+peer.onicecandidate = (event) => {
+  if (event.candidate) {
+    console.log("ICE candidate:", {
+      type: event.candidate.type,
+      protocol: event.candidate.protocol,
+      address: event.candidate.address,
+      candidate: event.candidate.candidate,
+    });
+
+    socketRef.current?.emit("webrtc-ice-candidate", {
+      roomId,
+      candidate: event.candidate,
+    });
+  } else {
+    console.log("ICE candidate gathering completed");
+  }
+};
 
     // Monitor connection
     peer.onconnectionstatechange = () => {

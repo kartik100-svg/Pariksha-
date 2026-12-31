@@ -8,7 +8,9 @@ import "./ScheduleInterview.css";
 const LIST_ENDPOINT = "/interviews";
 // Page the "Join as interviewer" button opens
 const joinPath = (interview) =>
-  `/interview/${interview._id || interview.id}?role=interviewer`;
+  `/interview-room/${interview._id || interview.id}?role=interviewer`;
+// An interview stays joinable for this long after its start time
+const JOIN_WINDOW_MS = 60 * 60 * 1000;
 
 // ---------- small helpers (display only) ----------
 const todayString = () =>
@@ -95,9 +97,11 @@ const getWhen = (i) => {
   return Number.isNaN(d.getTime()) ? null : d;
 };
 
+// Past means: not scheduled, no valid date, or the join window is over.
 const isPast = (i) => {
   const when = getWhen(i);
-  return getStatus(i) !== "scheduled" || (when ? when < new Date() : false);
+  if (getStatus(i) !== "scheduled") return true;
+  return !when || Date.now() > when.getTime() + JOIN_WINDOW_MS;
 };
 
 function InterviewCard({ interview, onJoin }) {
@@ -136,8 +140,19 @@ function InterviewCard({ interview, onJoin }) {
         ) : null}
       </ul>
 
-      {status === "scheduled" ? (
-        <button type="button" className="si-join" onClick={() => onJoin(interview)}>
+      {status === "scheduled" && !overdue ? (
+        <button
+          type="button"
+          className="si-join"
+          onClick={() => {
+            // Check again in case the page has been open for a while.
+            if (isPast(interview)) {
+              alert("This interview has ended.");
+              return;
+            }
+            onJoin(interview);
+          }}
+        >
           Join as interviewer
         </button>
       ) : null}
@@ -252,9 +267,7 @@ function ScheduleInterview() {
     setCopied(false);
   };
 
-  const upcomingCount = interviews.filter(
-    (i) => getStatus(i) === "scheduled" && !isPast(i)
-  ).length;
+  const upcomingCount = interviews.filter((i) => !isPast(i)).length;
   const completedCount = interviews.filter(
     (i) => getStatus(i) === "completed"
   ).length;

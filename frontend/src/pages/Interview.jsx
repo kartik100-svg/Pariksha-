@@ -1,11 +1,37 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API from "../services/api";
 import "./Interview.css";
 
+// Students can join from 10 minutes before until 10 minutes after the start.
+const JOIN_WINDOW_MS = 10 * 60 * 1000;
+
+const BUTTON_TEXT = {
+  open: "Join Interview",
+  upcoming: "Not started yet",
+  ended: "Interview ended",
+  unavailable: "Date not set",
+};
+
+const getJoinState = (interview, now) => {
+  const status = String(interview.status || "scheduled").toLowerCase();
+  if (status !== "scheduled") return "ended";
+
+  if (!interview.date || !interview.time) return "unavailable";
+
+  const start = new Date(
+    `${String(interview.date).slice(0, 10)}T${interview.time}`
+  ).getTime();
+
+  if (Number.isNaN(start)) return "unavailable";
+  if (now < start - JOIN_WINDOW_MS) return "upcoming";
+  if (now > start + JOIN_WINDOW_MS) return "ended";
+  return "open";
+};
+
 function Interview() {
   const [interviews, setInterviews] = useState([]);
+  const [now, setNow] = useState(Date.now());
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -21,33 +47,27 @@ function Interview() {
     fetchInterviews();
   }, []);
 
+  // Update the buttons without needing a page refresh.
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
   const handleJoinInterview = (interview) => {
-    const interviewTime = new Date(
-      `${interview.date}T${interview.time}`
-    );
+    const state = getJoinState(interview, Date.now());
 
-    const now = new Date();
-
-    const startWindow = new Date(
-      interviewTime.getTime() - 10 * 60 * 1000
-    );
-
-    const endWindow = new Date(
-      interviewTime.getTime() + 10 * 60 * 1000
-    );
-
-    if (now < startWindow) {
-      alert("Interview has not started yet.");
-      return;
-    }
-
-    if (now > endWindow) {
-      alert("Sorry, you are late for joining interview.");
+    if (state !== "open") {
+      alert(BUTTON_TEXT[state]);
       return;
     }
 
     navigate(`/interview-room/${interview._id}`);
   };
+
+  // Count only interviews that are open now or still to come.
+  const activeCount = interviews.filter((interview) =>
+    ["open", "upcoming"].includes(getJoinState(interview, now))
+  ).length;
 
   return (
     <div className="student-interview-page">
@@ -69,7 +89,7 @@ function Interview() {
 
           <div className="student-interview-count">
             <span className="interview-count-number">
-              {interviews.length}
+              {activeCount}
             </span>
             <span className="interview-count-label">
               Scheduled
@@ -82,7 +102,7 @@ function Interview() {
 
           <div className="student-interview-section-heading">
             <div>
-              <h2>Upcoming Interviews</h2>
+              <h2>Your Interviews</h2>
               <p>Stay prepared for your next opportunity.</p>
             </div>
           </div>
@@ -102,65 +122,77 @@ function Interview() {
             </div>
           ) : (
             <div className="student-interview-list">
-              {interviews.map((interview) => (
-                <div
-                  key={interview._id}
-                  className="student-interview-card"
-                >
-                  <div className="student-interview-main">
+              {interviews.map((interview) => {
+                const state = getJoinState(interview, now);
 
-                    <div className="student-interview-title-row">
-                      <div className="student-interview-icon">
-                        <span>✦</span>
+                return (
+                  <div
+                    key={interview._id}
+                    className="student-interview-card"
+                  >
+                    <div className="student-interview-main">
+
+                      <div className="student-interview-title-row">
+                        <div className="student-interview-icon">
+                          <span>✦</span>
+                        </div>
+
+                        <div className="student-interview-title">
+                          <h3>{interview.title}</h3>
+
+                          <span className="student-interview-type">
+                            Technical Interview
+                          </span>
+                        </div>
                       </div>
 
-                      <div className="student-interview-title">
-                        <h3>{interview.title}</h3>
+                      <p className="student-interview-description">
+                        {interview.description || "No description provided."}
+                      </p>
 
-                        <span className="student-interview-type">
-                          Technical Interview
-                        </span>
+                      <div className="student-interview-status">
+                        <span className="status-dot"></span>
+                        {state === "ended"
+                          ? "Ended"
+                          : interview.status || "Scheduled"}
                       </div>
                     </div>
 
-                    <p className="student-interview-description">
-                      {interview.description || "No description provided."}
-                    </p>
+                    <div className="student-interview-details">
+                      <div className="interview-detail-item">
+                        <span className="interview-detail-icon">▦</span>
+                        <div>
+                          <small>INTERVIEW DATE</small>
+                          <strong>{interview.date || "Not set"}</strong>
+                        </div>
+                      </div>
 
-                    <div className="student-interview-status">
-                      <span className="status-dot"></span>
-                      {interview.status || "Scheduled"}
+                      <div className="interview-detail-item">
+                        <span className="interview-detail-icon">◷</span>
+                        <div>
+                          <small>START TIME</small>
+                          <strong>{interview.time || "Not set"}</strong>
+                        </div>
+                      </div>
+
+                      <button
+                        className="student-join-btn"
+                        disabled={state !== "open"}
+                        style={
+                          state !== "open"
+                            ? { opacity: 0.5, cursor: "not-allowed" }
+                            : undefined
+                        }
+                        onClick={() => handleJoinInterview(interview)}
+                      >
+                        {BUTTON_TEXT[state]}
+                        {state === "open" && <span>→</span>}
+                      </button>
                     </div>
+
                   </div>
-
-                  <div className="student-interview-details">
-                    <div className="interview-detail-item">
-                      <span className="interview-detail-icon">▦</span>
-                      <div>
-                        <small>INTERVIEW DATE</small>
-                        <strong>{interview.date}</strong>
-                      </div>
-                    </div>
-
-                    <div className="interview-detail-item">
-                      <span className="interview-detail-icon">◷</span>
-                      <div>
-                        <small>START TIME</small>
-                        <strong>{interview.time}</strong>
-                      </div>
-                    </div>
-
-                    <button
-                      className="student-join-btn"
-                      onClick={() => handleJoinInterview(interview)}
-                    >
-                      Join Interview
-                      <span>→</span>
-                    </button>
-                  </div>
-
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

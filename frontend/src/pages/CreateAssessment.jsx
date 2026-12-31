@@ -33,8 +33,22 @@ function CreateAssessment() {
 
     if (saving) return;
 
+    // "required" alone accepts a value made of only spaces.
+    if (!form.title.trim() || !form.description.trim()) {
+      alert("Title and description are required");
+      return;
+    }
+
     const startDate = new Date(form.startsAt);
     const lastDate = new Date(form.expiresAt);
+
+    if (
+      Number.isNaN(startDate.getTime()) ||
+      Number.isNaN(lastDate.getTime())
+    ) {
+      alert("Start and last date and time are required");
+      return;
+    }
 
     if (lastDate <= new Date()) {
       alert("Last date and time must be in the future");
@@ -93,6 +107,7 @@ function CreateAssessment() {
         ...details,
         allowedEmails,
         title: form.title.trim(),
+        description: form.description.trim(),
         duration: Number(form.duration),
         totalMarks: Number(form.totalMarks),
         questionLimit,
@@ -135,6 +150,7 @@ function CreateAssessment() {
         <label className="full">
           Description
           <textarea
+            required
             value={form.description}
             onChange={change("description")}
           />
@@ -143,6 +159,7 @@ function CreateAssessment() {
         <label className="full">
           Type
           <select
+            required
             value={form.type}
             onChange={change("type")}
           >
@@ -204,6 +221,7 @@ function CreateAssessment() {
           <input
             type="datetime-local"
             required
+            min={form.startsAt}
             value={form.expiresAt}
             onChange={change("expiresAt")}
           />

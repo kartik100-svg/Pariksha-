@@ -28,6 +28,16 @@ const getSavedAnswers = (answers = []) =>
     selectedAnswer: String(answer.selectedAnswer ?? ""),
   }));
 
+// True only when both dates are valid and now is inside them.
+const isWindowOpen = ({ startsAt, expiresAt }) => {
+  const start = startsAt ? new Date(startsAt).getTime() : NaN;
+  const end = expiresAt ? new Date(expiresAt).getTime() : NaN;
+  const now = Date.now();
+
+  // Any comparison with NaN is false.
+  return now >= start && now < end;
+};
+
 // Score using questions stored in the database.
 const calculateScore = async (assessmentId, answers) => {
   const questions = await Question.find({ assessmentId });
@@ -142,6 +152,13 @@ export const startAssessment = async (req, res) => {
         });
       }
 
+      // Resuming also requires the assessment to be open.
+      if (!isWindowOpen(assessment)) {
+        return res.status(403).json({
+          message: "This assessment is not currently open",
+        });
+      }
+
       // Return the same attempt. Never reset its timer.
       return res.status(200).json({
         status: "in_progress",
@@ -150,7 +167,7 @@ export const startAssessment = async (req, res) => {
       });
     }
 
-    // Only a new attempt must be inside the assessment window.
+    // A new attempt must be inside the assessment window.
     const now = new Date();
     const startTime = assessment.startsAt
       ? new Date(assessment.startsAt)

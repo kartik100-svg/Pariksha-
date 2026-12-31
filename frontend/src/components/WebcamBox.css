@@ -120,3 +120,13 @@ html .assessment-page div.assessment-preparation-layout {
 html .assessment-page div.assessment-preparation-layout > div.assessment-start {
   width: 100% !important; max-width: none !important; margin: 0 !important;
 }
+
+
+/* Test status boxes: resume, not started, expired, unavailable */
+.assessment-page .assessment-status { margin: 20px 0; padding: 16px 18px; text-align: left; border: 1px solid var(--status); border-radius: 12px; background: rgba(255, 255, 255, 0.04); }
+.assessment-page .assessment-status h3 { margin: 0 0 6px; font-size: 17px; color: var(--status); }
+.assessment-page .assessment-status p { margin: 4px 0; font-size: 14px; color: #c8d0d4; }
+.assessment-page .assessment-status.resume { --status: #6ee7a8; }
+.assessment-page .assessment-status.upcoming { --status: #52b0d2; }
+.assessment-page .assessment-status.expired { --status: #fb7185; }
+.assessment-page .assessment-status.invalid { --status: #fbbf24; }

@@ -29,6 +29,7 @@ import AdminInterviews from "./pages/AdminInterviews";
 import AdminDashboard from "./pages/AdminDashboard";
 import Students from "./pages/Students";
 import Results from "./pages/ResultsPage";
+import ProctorReport from "./pages/ProctorReport";
 
 // pages any logged-in user can open
 const userRoutes = [
@@ -49,6 +50,7 @@ const adminRoutes = [
   ["/schedule-interview", ScheduleInterview],
   ["/admin-interviews", AdminInterviews],
   ["/students", Students],
+  ["/proctor-report", ProctorReport],
 ];
 
 function App() {

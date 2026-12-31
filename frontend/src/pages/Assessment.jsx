@@ -435,9 +435,8 @@ function Assessment() {
       return;
     }
 
-    // Only new attempts need to be inside the assessment window.
-    // Existing attempts are checked by the backend deadline.
-    if (!resumeAvailable && (!validDates || !isOpen)) {
+    // New and resumed attempts must both be inside the window.
+    if (!isOpen) {
       alert("This assessment is not currently available.");
       setShowCheck(false);
       setCameraReady(false);
@@ -668,7 +667,7 @@ function Assessment() {
                 <p>Opens: {when(assessment.startsAt)}</p>
                 <p>Closes: {when(assessment.expiresAt)}</p>
 
-                {resumeAvailable && (
+                {resumeAvailable && isOpen && (
                   <div className="assessment-status resume">
                     <h3>Previous Attempt Found</h3>
                     <p>
@@ -679,7 +678,7 @@ function Assessment() {
                   </div>
                 )}
 
-                {!resumeAvailable && hasInvalidDates && (
+                {hasInvalidDates && (
                   <div className="assessment-status invalid">
                     <h3>Assessment Date Not Available</h3>
                     <p>
@@ -689,7 +688,7 @@ function Assessment() {
                   </div>
                 )}
 
-                {!resumeAvailable && isUpcoming && (
+                {isUpcoming && (
                   <div className="assessment-status upcoming">
                     <h3>Assessment Not Started Yet</h3>
                     <p>
@@ -699,7 +698,7 @@ function Assessment() {
                   </div>
                 )}
 
-                {!resumeAvailable && isExpired && (
+                {isExpired && (
                   <div className="assessment-status expired">
                     <h3>Assessment Expired</h3>
                     <p>
@@ -720,7 +719,7 @@ function Assessment() {
                   </div>
                 )}
 
-                {(isOpen || resumeAvailable) && hasQuestions && !showCheck && (
+                {isOpen && hasQuestions && !showCheck && (
                   <>
                     <div className="precheck-instructions">
                       <h4>Before starting:</h4>
@@ -763,7 +762,7 @@ function Assessment() {
               </div>
             )}
 
-            {showCheck && !started && (isOpen || resumeAvailable) && (
+            {showCheck && !started && isOpen && (
               <div className="assessment-precheck">
                 <WebcamBox
                   onReady={setCameraReady}

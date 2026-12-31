@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useParams } from "react-router-dom";
+import API from "../services/api";
 import "@tensorflow/tfjs";
 import * as cocoSsd from "@tensorflow-models/coco-ssd";
 import "./WebcamBox.css";
 
 function WebcamBox({ onReady, started, onContinue, onClose }) {
+  const { id: assessmentId } = useParams();
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const modelRef = useRef(null);
@@ -38,9 +41,24 @@ function WebcamBox({ onReady, started, onContinue, onClose }) {
     streamRef.current = null;
   };
 
+  const saveWarning = (event, snapshot = "") => {
+    API.post("/proctor", { assessmentId, event, snapshot }).catch(() => {});
+  };
+
   const report = (text) => {
     if (startedRef.current && text && text !== lastIssue.current) {
       setWarnings((n) => n + 1);
+
+      // small photo of the moment, for the interviewer
+      let snapshot = "";
+      if (videoRef.current?.videoWidth) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 240;
+        canvas.height = 180;
+        canvas.getContext("2d").drawImage(videoRef.current, 0, 0, 240, 180);
+        snapshot = canvas.toDataURL("image/jpeg", 0.6);
+      }
+      saveWarning(text, snapshot);
     }
     lastIssue.current = text;
     setIssue(text);
@@ -109,6 +127,7 @@ function WebcamBox({ onReady, started, onContinue, onClose }) {
     } catch (err) {
       console.error(err);
       setError("Could not start. Allow camera and microphone access, then retry.");
+      report("Camera or microphone unavailable");
     }
   };
 
@@ -116,6 +135,25 @@ function WebcamBox({ onReady, started, onContinue, onClose }) {
     open();
     return stop;
   }, []);
+
+  // during the test, also record tab switches, fullscreen exits and pastes
+  useEffect(() => {
+    if (!started) return;
+
+    const onHide = () => document.hidden && saveWarning("Switched tab or window");
+    const onFullscreen = () => !document.fullscreenElement && saveWarning("Left fullscreen");
+    const onPaste = () => saveWarning("Pasted text into answer");
+
+    document.addEventListener("visibilitychange", onHide);
+    document.addEventListener("fullscreenchange", onFullscreen);
+    document.addEventListener("paste", onPaste);
+
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      document.removeEventListener("fullscreenchange", onFullscreen);
+      document.removeEventListener("paste", onPaste);
+    };
+  }, [started, assessmentId]);
 
   const select = (kind, value, onChange) => (
     <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={kind}>
@@ -156,6 +194,7 @@ function WebcamBox({ onReady, started, onContinue, onClose }) {
             <p className={error || issue ? "cam-note bad" : "cam-note"}>
               {error || issue || (ready ? "All checks passed" : "Checking your setup...")}
             </p>
+            <p className="cam-note">Warnings and camera snapshots are saved for your interviewer.</p>
             <div className="cam-bar">
               {select("videoinput", camId, (v) => open(v, micId))}
               {select("audioinput", micId, (v) => open(camId, v))}
